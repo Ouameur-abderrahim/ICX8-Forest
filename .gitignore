@@ -112,3 +112,6 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local terrain backups made by Tools/Forest/Build Castle and Path Network (restored before each rebuild)
+/[Bb]ackups/
