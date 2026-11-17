@@ -15,6 +15,7 @@ public static partial class CastleAndPathsTools
             return;
         EditorApplication.delayCall += () =>
         {
+            if (UnityEngine.Object.FindAnyObjectByType<ICX8.Forest.ForestExperienceManager>() != null) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.GetActiveScene().path != MainScene)
                 return;
             if (RestoreOriginalGround())

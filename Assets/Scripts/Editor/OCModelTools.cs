@@ -40,6 +40,7 @@ public static class OCModelTools
             return;
         EditorApplication.delayCall += () =>
         {
+            if (UnityEngine.Object.FindAnyObjectByType<ICX8.Forest.ForestExperienceManager>() != null) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
             if (SceneManager.GetActiveScene().path != MainScene)

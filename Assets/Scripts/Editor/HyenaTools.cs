@@ -42,7 +42,7 @@ public static class HyenaTools
     const string AutoPlaceKey = "ICX8.Hyena.AutoPlaced";
     const int ClanSize = 3;
 
-    [InitializeOnLoadMethod]
+    // Animal placement is explicit only: the forest scenario must stay animal-free.
     static void AutoPlaceOnce()
     {
         if (EditorPrefs.GetBool(AutoPlaceKey, false))
@@ -64,7 +64,7 @@ public static class HyenaTools
     const string StartAutoKey = "ICX8.Hyena.PlayerStartPlaced";
     const float StartDistance = 9f; // inside alert range (12 m), outside flee range (5 m)
 
-    [InitializeOnLoadMethod]
+    // Animal placement is explicit only: the forest scenario must stay animal-free.
     static void AutoPlaceStartOnce()
     {
         if (EditorPrefs.GetBool(StartAutoKey, false))
