@@ -7,9 +7,21 @@ namespace ICX8.Forest
     public sealed class ExperienceSettings : ScriptableObject
     {
         [Header("Timeline (seconds)")]
-        [Min(0)] public float explorationDuration = 120;
-        [Min(1)] public float duskDuration = 40;
+        [Min(0)] public float explorationDuration = 30;
+        [Min(1)] public float duskDuration = 30;
         [Min(0)] public float completionDuration = 3;
+        [Header("Entry room / transitions")]
+        [Tooltip("Seconds in the entry room before entering the forest automatically (the portal can be crossed earlier).")]
+        [Min(1)] public float lobbyAutoAdvance = 20;
+        [Min(.05f)] public float fadeDuration = 1;
+        public Color fadeColor = Color.black;
+        [Tooltip("Dusk starts this many seconds after leaving the museum (or at explorationDuration, whichever comes first).")]
+        [Min(0)] public float museumLeaveDelay = 10;
+        [Tooltip("The hidden robot is placed this far behind the user before walking to them.")]
+        [Min(3)] public float robotSpawnDistance = 18;
+        [TextArea] public string roomWelcomeText = "Poste d'entrée — Forêt ICX8\n\nBienvenue.\nMarchez vers la porte lumineuse\npour entrer dans la forêt.";
+        public string roomCountdownFormat = "Entrée automatique dans {0} s";
+        [TextArea] public string roomReturnText = "Vous êtes de retour\ndans le monde réel.\n\nMerci ! Vous pouvez retirer le casque.";
         [Header("Robot / metres and seconds")]
         [Min(.1f)] public float normalSpeed = 1.8f, slowSpeed = .8f, orbitSpeed = 2.2f;
         [Min(.1f)] public float acceleration = 2, rotationSpeed = 100;
@@ -45,7 +57,8 @@ namespace ICX8.Forest
         [Min(.1f)] public float attentionApproachDelta = .4f, minimumAttentionDuration = 1;
         [Min(.1f)] public float pulsePeriod = 2, gestureAngle = 12, gestureHeight = .025f;
         public LayerMask groundMask = ~0, sightMask = ~0;
-        [Min(.1f)] public float groundProbeHeight = 2, groundProbeDistance = 15;
+        [Tooltip("Ground probe starts this far above the head: keep it small so ceilings (entry room) and canopies are not hit.")]
+        [Min(.05f)] public float groundProbeHeight = .2f, groundProbeDistance = 15;
         [Header("Day / night")]
         public Color dayColor = new Color(1,.78f,.52f), nightColor = new Color(.38f,.48f,.7f);
         public Color dayFogColor = new Color(.6f,.65f,.55f), nightFogColor = new Color(.05f,.07f,.12f);

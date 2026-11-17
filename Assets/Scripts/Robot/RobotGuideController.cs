@@ -27,6 +27,33 @@ namespace ICX8.Forest
             if (visible && animator != null) { animator.applyRootMotion = false; animator.SetBool("Open_Anim",true); }
         }
         public void FacePlayer() => motion.Face(player.GroundPosition);
+
+        /// <summary>
+        /// Places the (hidden) robot on the NavMesh about <paramref name="distance"/> m from the user, preferably behind them,
+        /// so it can then walk to them. Tries several directions; returns false if no reachable spot was found.
+        /// </summary>
+        public bool SpawnNear(Vector3 around, Vector3 userForward, float distance)
+        {
+            if (motion.agent == null) return false;
+            userForward.y = 0; if (userForward.sqrMagnitude < .001f) userForward = Vector3.forward;
+            userForward.Normalize();
+            var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = motion.agent.agentTypeID, areaMask = motion.agent.areaMask };
+            float[] angles = { 180, 150, 210, 120, 240, 90, 270, 0 };
+            foreach (float a in angles)
+            {
+                Vector3 candidate = around+Quaternion.Euler(0,a,0)*userForward*distance;
+                if (!UnityEngine.AI.NavMesh.SamplePosition(candidate,out var hit,4,filter)) continue;
+                if (Mathf.Abs(hit.position.y-around.y) > 6) continue; // stay on the user's level (never under the ground / bridge)
+                var path = new UnityEngine.AI.NavMeshPath();
+                if (!UnityEngine.AI.NavMesh.CalculatePath(hit.position,around,filter,path) || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) continue;
+                motion.Stop(true);
+                if (motion.agent.enabled && motion.agent.isOnNavMesh) motion.agent.Warp(hit.position);
+                else { transform.position = hit.position; motion.agent.enabled = true; }
+                transform.rotation = Quaternion.LookRotation(new Vector3(around.x-hit.position.x,0,around.z-hit.position.z).normalized);
+                return true;
+            }
+            return false;
+        }
         public void BeginOrbit()
         {
             attention.End(); orbitCenter = player.GroundPosition;

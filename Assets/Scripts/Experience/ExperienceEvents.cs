@@ -17,5 +17,9 @@ namespace ICX8.Forest
         public UnityEvent OnPlayerRecovered = new UnityEvent();
         public UnityEvent OnExitReached = new UnityEvent();
         public UnityEvent OnExperienceCompleted = new UnityEvent();
+        public UnityEvent OnLobbyEntered = new UnityEvent();
+        public UnityEvent OnForestEntered = new UnityEvent();
+        public UnityEvent OnMuseumVisited = new UnityEvent();
+        public UnityEvent OnReturnedToReality = new UnityEvent();
     }
 }

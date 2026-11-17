@@ -4,6 +4,8 @@ namespace ICX8.Forest
     {
         Initialization, FreeExploration, DuskTransition, RobotApproach, RobotAttention,
         RobotOrbit, WaitingForPlayer, GuidingPlayer, CrossroadApproach, CrossroadWaiting,
-        PlayerLost, GuidingToExit, ExitReached, ExperienceCompleted
+        PlayerLost, GuidingToExit, ExitReached, ExperienceCompleted,
+        // Added for the entry room flow (appended: existing values unchanged).
+        Lobby, EnteringForest, ReturnToReality
     }
 }

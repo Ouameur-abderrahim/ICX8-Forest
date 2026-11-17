@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3f94fcce508b49c0aad002969debf5f, type: 3}
   m_Name: ForestExperienceSettings
   m_EditorClassIdentifier: Assembly-CSharp::ICX8.Forest.ExperienceSettings
-  explorationDuration: 120
-  duskDuration: 40
+  explorationDuration: 30
+  duskDuration: 30
   completionDuration: 3
   normalSpeed: 1.8
   slowSpeed: 0.8
@@ -56,7 +56,7 @@ MonoBehaviour:
   sightMask:
     serializedVersion: 2
     m_Bits: 4294967291
-  groundProbeHeight: 2
+  groundProbeHeight: 0.2
   groundProbeDistance: 15
   dayColor: {r: 1, g: 0.78, b: 0.52, a: 1}
   nightColor: {r: 0.38, g: 0.48, b: 0.7, a: 1}

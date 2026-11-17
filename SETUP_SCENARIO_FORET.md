@@ -8,15 +8,31 @@ Une sauvegarde de la scène avant intégration se trouve dans `Backups/Scenario/
 
 Unity 6000.3.25f1, URP 17.3.0, Input System 1.20.0 et AI Navigation 2.0.14 sont réutilisés. Aucun package supplémentaire n'est installé.
 
+## Déroulement (session 4)
+
+1. **Salle d'entrée (« monde réel »)** : après avoir mis le casque, l'utilisateur est dans une salle neutre et lumineuse (`ForestExperience/EntryRoom (monde réel)`), face à un panneau de bienvenue et à une porte lumineuse. Il entre dans la forêt en traversant la porte, ou automatiquement après `Lobby Auto Advance` (20 s, compte à rebours affiché).
+2. **Fondu, puis arrivée devant le musée** : point `ForestArrival`, sur l'île du château au centre de la forêt, face au château. Les lumières du musée s'allument dès que l'utilisateur est dans `MuseumZone`.
+3. **Exploration** : la nuit tombe au plus tard après `Exploration Duration` (30 s), ou `Museum Leave Delay` (10 s) après être sorti de la zone du musée. La transition dure 30 s.
+4. **Robot** : il apparaît à environ 18 m derrière l'utilisateur (`Robot Spawn Distance`), vient vers lui, attire son attention, fait son orbite, puis le guide sur environ 440 m. Le parcours retraverse le pont, passe à travers les arbres jusqu'au carrefour C09 (1er croisement), suit le sentier de la **forêt dense** du sud-est, puis atteint le 2e croisement et la sortie cachée entre deux arbres près de C10.
+5. **Sortie** : robot vert, son de réussite, lumière rassurante. Puis fondu et **retour dans la salle d'entrée**, avec éclairage normal, forêt silencieuse et message « Vous êtes de retour dans le monde réel… vous pouvez retirer le casque ». C'est l'état `ExperienceCompleted`, déclenché une seule fois.
+
+Nouveaux états (ajoutés en fin d'enum) : `Lobby`, `EnteringForest`, `ReturnToReality`. Nouveaux événements : `OnLobbyEntered`, `OnForestEntered`, `OnMuseumVisited`, `OnReturnedToReality`.
+Sans salle assignée sur le manager (`Entry Room` vide), l'expérience démarre directement dans la forêt, comme avant.
+
+### Construire / modifier
+
+- `Tools > Forest Scenario > Setup Entry Room + Museum + Dense Route` enchaîne les trois outils suivants (idempotent) :
+  - **Build Entry Room** : salle 8 × 10 × 3 m en (−1000, 0, −1000), matériaux dans `Assets/ForestExperience/Room/`, textes dans ExperienceSettings (`Room Welcome Text`, `Room Countdown Format`, `Room Return Text`).
+  - **Place Museum Markers** : `ForestArrival` (point praticable le plus proche de la cour du musée, relié au pont) et `MuseumZone` (80 × 80 m autour du musée). Les deux peuvent être déplacés à la main.
+  - **Rebuild Route** : parcours décrit par `@ForestArrival ~Château ~C09 C10+ !exit`. `~` = traversée NavMesh, nom seul = sentier, `+` = croisement forcé, `!exit` = sortie à 7 m au-delà. Les points sont posés sur la surface praticable la plus proche en hauteur du point précédent : jamais sur un toit ni sur le NavMesh caché sous le terrain. La sortie, sa lumière et les deux arbres d'encadrement sont déplacés. Pour un autre parcours, écrire une spécification dans `Logs/ForestScenarioRoute.request` pendant que l'éditeur est ouvert.
+- Vérifier ensuite `Logs/ForestScenarioRouteReport.txt` : 0 inaccessible attendu.
+
 ## Démarrer sans casque
 
-1. Ouvrir Scene MAIN et cliquer Play.
-2. Cliquer dans Game pour capturer la souris. WASD/ZQSD selon la disposition physique du clavier ou flèches pour marcher ; souris pour regarder ; Échap pour libérer la souris.
-3. Explorer pendant 120 secondes. La transition crépusculaire dure 40 secondes.
-4. Regarder RoboSphère lorsqu'il se présente, puis le suivre. Il attend quand on s'arrête et aux croisements ; il rappelle le joueur qui s'écarte.
-5. Entrer dans ExitArea entre les deux arbres de sortie. La réussite est déclenchée une fois par session Play ; relancer Play crée une nouvelle expérience.
-
-Le joueur FPS est distinct du guide. Les anciens `ForestGameSetup`, `ForestGuideRobot` et `ForestPathNetwork` sont conservés mais désactivés dans cette scène. Leurs anciens comportements restent dans les scripts. Le bootstrap historique voit toujours ForestGameSetup et ne crée donc pas de joueur supplémentaire.
+1. Ouvrir Scene MAIN et cliquer Play. On démarre dans la salle d'entrée.
+2. Cliquer dans Game pour capturer la souris. WASD/ZQSD (selon la disposition physique du clavier) ou flèches pour marcher ; souris pour regarder ; Échap pour libérer la souris.
+3. Marcher vers la porte lumineuse, ou attendre 20 s.
+4. Explorer le musée. La nuit tombe au plus tard 30 s après l'arrivée. Suivre ensuite le robot jusqu'à la sortie ; le retour en salle est automatique.
 
 ## Inspector
 

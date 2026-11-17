@@ -19,11 +19,25 @@ namespace ICX8.Forest
             source.playOnAwake = false; source.loop = true; source.spatialBlend = 0; source.volume = 0; source.clip = clip;
             if (clip != null) source.Play();
         }
+        float ambience = 1, ambienceTarget = 1, lastT;
+        /// <summary>Fades the whole forest ambience in/out (muted in the entry room).</summary>
+        public void SetAmbience(bool on, bool immediate = false)
+        {
+            ambienceTarget = on ? 1 : 0;
+            if (immediate) { ambience = ambienceTarget; Apply(lastT); }
+        }
+        void Update()
+        {
+            if (Mathf.Approximately(ambience,ambienceTarget)) return;
+            ambience = Mathf.MoveTowards(ambience,ambienceTarget,Time.deltaTime/Mathf.Max(.05f,settings.fadeDuration));
+            Apply(lastT);
+        }
         public void Apply(float t)
         {
-            if (wind != null) wind.volume = Mathf.Lerp(settings.windVolume,settings.windNightVolume,settings.nightVolumeCurve.Evaluate(t));
-            Set(day,settings.dayVolume*settings.dayVolumeCurve.Evaluate(t),settings.dayMixerParameter);
-            Set(night,settings.nightVolume*settings.nightVolumeCurve.Evaluate(t),settings.nightMixerParameter);
+            lastT = t;
+            if (wind != null) wind.volume = ambience*Mathf.Lerp(settings.windVolume,settings.windNightVolume,settings.nightVolumeCurve.Evaluate(t));
+            Set(day,ambience*settings.dayVolume*settings.dayVolumeCurve.Evaluate(t),settings.dayMixerParameter);
+            Set(night,ambience*settings.nightVolume*settings.nightVolumeCurve.Evaluate(t),settings.nightMixerParameter);
         }
         void Set(AudioSource source,float volume,string parameter)
         {

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>Explicit, idempotent setup; never runs automatically on import.</summary>
-public static class ForestScenarioTools
+public static partial class ForestScenarioTools
 {
     public const string MainScene = "Assets/Silver_Cats/Hand_Painted_Nature_Kit_LITE/ICX8 forest/Scene MAIN.unity";
     const string Folder = "Assets/ForestExperience";
@@ -226,6 +226,9 @@ public static class ForestScenarioTools
     const string ReportRequest = "Logs/ForestScenarioRouteReport.request";
     const string SmoothRequest = "Logs/ForestScenarioSmoothTrail.request";
     const string SnapRequest = "Logs/ForestScenarioSnapRoute.request";
+    const string MapRequest = "Logs/ForestScenarioMap.request";
+    const string RouteRequest = "Logs/ForestScenarioRoute.request";
+    const string FlowRequest = "Logs/ForestScenarioSetupFlow.request";
     /// <summary>Junction exits where the carved trail has a terrain ledge (> 60°): smoothed into a ramp.</summary>
     static readonly string[,] LedgeSegments = { {"WP_19_Normal","WP_22_Normal"}, {"WP_35_Normal","WP_38_Normal"}, {"WP_48_Normal","WP_51_Normal"} };
 
@@ -236,6 +239,13 @@ public static class ForestScenarioTools
         if (File.Exists(ReportRequest)) { File.Delete(ReportRequest); RouteReport(); }
         if (File.Exists(SmoothRequest)) { File.Delete(SmoothRequest); SmoothTrailLedges(); }
         if (File.Exists(SnapRequest)) { File.Delete(SnapRequest); SnapRouteToNavMesh(); }
+        if (File.Exists(MapRequest)) { File.Delete(MapRequest); ExportForestMap(); }
+        if (File.Exists(FlowRequest)) { File.Delete(FlowRequest); SetupEntryFlow(); }
+        if (File.Exists(RouteRequest))
+        {
+            string spec = File.ReadAllText(RouteRequest).Trim(); File.Delete(RouteRequest);
+            RebuildRoute(spec.Length > 0 ? spec : DefaultRouteSpec);
+        }
         if (File.Exists(RebakeRequest))
         {
             string text = File.ReadAllText(RebakeRequest).Trim(); File.Delete(RebakeRequest);
@@ -397,6 +407,54 @@ public static class ForestScenarioTools
         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
         Debug.Log("[ForestSetup] Route snapped to NavMesh: "+moved+" objects moved vertically; scene saved.");
         RouteReport();
+    }
+
+    /// <summary>Exports terrains, tree instances, scene trees, route, player start and exit to Logs/ForestScenarioMap.csv.</summary>
+    [MenuItem("Tools/Forest Scenario/Export Forest Map")]
+    public static void ExportForestMap()
+    {
+        var lines = new List<string> { "kind,name,x,y,z,extra" };
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        string L(string kind,string name,Vector3 p,string extra="") => string.Format(inv,"{0},{1},{2:F2},{3:F2},{4:F2},{5}",kind,name.Replace(',',' '),p.x,p.y,p.z,extra);
+        foreach (var t in Terrain.activeTerrains)
+        {
+            var d = t.terrainData; var o = t.transform.position;
+            lines.Add(L("terrain",t.name,o,string.Format(inv,"{0:F1};{1:F1};{2:F1}",d.size.x,d.size.y,d.size.z)));
+            foreach (var tree in d.treeInstances)
+            {
+                var p = Vector3.Scale(tree.position,d.size)+o;
+                var proto = d.treePrototypes.Length > tree.prototypeIndex ? d.treePrototypes[tree.prototypeIndex].prefab : null;
+                lines.Add(L("tree",proto != null ? proto.name : "?",p));
+            }
+        }
+        foreach (var r in Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None))
+        {
+            string n = r.gameObject.name;
+            if (n.IndexOf("Tree",StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Pine",StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Cedar",StringComparison.OrdinalIgnoreCase) >= 0)
+                lines.Add(L("scenetree",n,r.transform.position));
+        }
+        var manager = Object.FindAnyObjectByType<ForestExperienceManager>();
+        if (manager != null)
+        {
+            foreach (var w in manager.path.waypoints) lines.Add(L("wp",w.name,w.transform.position,w.type.ToString()));
+            lines.Add(L("player",manager.player.origin.name,manager.player.origin.position));
+            lines.Add(L("robot",manager.robot.name,manager.robot.transform.position));
+        }
+        foreach (var e in Object.FindObjectsByType<ExitTrigger>(FindObjectsSortMode.None)) lines.Add(L("exit",e.name,e.transform.position));
+        var network = Object.FindAnyObjectByType<ForestPathNetwork>(FindObjectsInactive.Include);
+        if (network != null)
+        {
+            foreach (var n in network.nodes) lines.Add(L("node",n.name,n.position,n.kind.ToString()));
+            for (int i=0;i<network.edges.Count;i++) foreach (var p in network.edges[i].points) lines.Add(L("trail","edge"+i,p));
+            foreach (var e in network.edges)
+            {
+                float len = 0; float minY = float.MaxValue;
+                for (int k=0;k<e.points.Length;k++) { minY = Mathf.Min(minY,e.points[k].y); if (k>0) len += Vector3.Distance(e.points[k-1],e.points[k]); }
+                lines.Add(L("edge",network.nodes[e.a].name+"|"+network.nodes[e.b].name,network.nodes[e.a].position,string.Format(inv,"{0:F1};{1:F1}",len,minY)));
+            }
+        }
+        Directory.CreateDirectory("Logs"); File.WriteAllLines("Logs/ForestScenarioMap.csv",lines);
+        Debug.Log("[ForestSetup] Forest map exported: "+lines.Count+" rows.");
     }
 
     /// <summary>Terrain heights every 0.25 m along a segment, with the steepest local slope (finds ledges).</summary>

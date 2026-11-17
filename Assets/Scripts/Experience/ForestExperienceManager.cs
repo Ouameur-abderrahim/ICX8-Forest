@@ -14,15 +14,27 @@ namespace ICX8.Forest
         public RobotGuideController robot;
         public GuidePath path;
         public ForestEnvironmentDirector environmentDirector;
+        [Header("Entry room flow (optional: without a room the experience starts directly in the forest)")]
+        public EntryRoomController entryRoom;
+        [Tooltip("Where the user arrives in the forest (in front of the museum). Forward = initial view direction.")]
+        public Transform forestArrival;
+        [Tooltip("Volume around the museum: entering it counts as a visit; dusk starts museumLeaveDelay after leaving it.")]
+        public PlayerZone museumZone;
+        public MuseumLighting museumLighting;
         public ExperienceState State { get; private set; } = ExperienceState.Initialization;
         public float StateTime { get; private set; }
         public float RemainingTime => Mathf.Max(0,(State == ExperienceState.FreeExploration ? settings.ExplorationSeconds :
-            State == ExperienceState.DuskTransition ? settings.duskDuration : 0)-StateTime);
+            State == ExperienceState.DuskTransition ? settings.duskDuration :
+            State == ExperienceState.Lobby ? settings.lobbyAutoAdvance : 0)-StateTime);
+        public bool MuseumVisited { get; private set; }
+        public bool UsesEntryRoom => entryRoom != null && entryRoom.spawn != null && forestArrival != null;
+        ScreenFader fader;
+        bool transitionAtBlack; float transitionBlackTime, museumLeftAt = -1;
         public bool Completed { get; private set; }
         public string ValidationMessage { get; private set; }
         float lostTime, nextGlance, glanceUntil, bypassUntil;
         Vector3 bypassTarget;
-        bool started, guidanceStarted, waitingAtExit;
+        bool started, guidanceStarted, waitingAtExit, exitTriggered;
         readonly List<Vector3[]> navigationCorridor=new List<Vector3[]>();
 
         void Start()
@@ -32,7 +44,15 @@ namespace ICX8.Forest
             { Debug.LogError("[Forest] Configuration: " + ValidationMessage,this); enabled = false; return; }
             environmentDirector.Initialize(); robot.Show(false); path.Begin(robot.transform.position);
             BuildNavigationCorridor();
-            started = true; events.OnExperienceStarted.Invoke(); Enter(ExperienceState.FreeExploration);
+            fader = ScreenFader.Create(player.headCamera,settings.fadeColor);
+            started = true; events.OnExperienceStarted.Invoke();
+            if (UsesEntryRoom)
+            {
+                environmentDirector.audioManager.SetAmbience(false,true);
+                player.TeleportTo(entryRoom.spawn.position,entryRoom.spawn.eulerAngles.y);
+                Enter(ExperienceState.Lobby);
+            }
+            else Enter(ExperienceState.FreeExploration);
         }
         public string ValidateConfiguration()
         {
@@ -57,8 +77,22 @@ namespace ICX8.Forest
             float d = robot.detector.Distance;
             switch (State)
             {
+                case ExperienceState.Lobby:
+                    entryRoom.ShowWelcome(settings.lobbyAutoAdvance-StateTime);
+                    if (StateTime >= settings.lobbyAutoAdvance ||
+                        (StateTime > .5f && entryRoom.portal != null && entryRoom.portal.Contains(player.GroundPosition)))
+                        Enter(ExperienceState.EnteringForest);
+                    break;
+                case ExperienceState.EnteringForest:
+                    if (TickFade(EnterForestAtBlack)) Enter(ExperienceState.FreeExploration);
+                    break;
                 case ExperienceState.FreeExploration:
-                    if (StateTime >= settings.ExplorationSeconds) Enter(ExperienceState.DuskTransition);
+                    TrackMuseum();
+                    bool museumDone = MuseumVisited && museumLeftAt >= 0 && StateTime-museumLeftAt >= settings.museumLeaveDelay;
+                    if (StateTime >= settings.ExplorationSeconds || museumDone) Enter(ExperienceState.DuskTransition);
+                    break;
+                case ExperienceState.ReturnToReality:
+                    if (TickFade(ReturnAtBlack)) Enter(ExperienceState.ExperienceCompleted);
                     break;
                 case ExperienceState.DuskTransition:
                     float dusk = Mathf.Clamp01(StateTime/settings.duskDuration);
@@ -118,9 +152,56 @@ namespace ICX8.Forest
                     break;
                 case ExperienceState.ExitReached:
                     robot.FacePlayer(); environmentDirector.dayNight.Reassure(Mathf.Clamp01(StateTime/Mathf.Max(.01f,settings.completionDuration)));
-                    if (StateTime >= settings.completionDuration) Enter(ExperienceState.ExperienceCompleted);
+                    if (StateTime >= settings.completionDuration)
+                        Enter(UsesEntryRoom ? ExperienceState.ReturnToReality : ExperienceState.ExperienceCompleted);
                     break;
             }
+        }
+        /// <summary>Fade to black, run <paramref name="atBlack"/> once fully black, fade back in. Returns true when finished.</summary>
+        bool TickFade(System.Action atBlack)
+        {
+            float f = Mathf.Max(.05f,settings.fadeDuration);
+            if (!transitionAtBlack)
+            {
+                fader.SetAlpha(StateTime/f);
+                if (StateTime >= f) { fader.SetAlpha(1); atBlack(); transitionAtBlack = true; transitionBlackTime = StateTime; }
+                return false;
+            }
+            float t = (StateTime-transitionBlackTime-.25f)/f; // short hold at black
+            fader.SetAlpha(1-t);
+            if (t < 1) return false;
+            fader.SetAlpha(0); return true;
+        }
+        void EnterForestAtBlack()
+        {
+            player.TeleportTo(forestArrival.position,forestArrival.eulerAngles.y);
+            environmentDirector.Apply(0);
+            environmentDirector.audioManager.SetAmbience(true);
+            events.OnForestEntered.Invoke();
+        }
+        void ReturnAtBlack()
+        {
+            robot.Show(false);
+            environmentDirector.Apply(0); environmentDirector.dayNight.Reassure(0); robot.lightController.Dusk = 0;
+            environmentDirector.audioManager.SetAmbience(false,true);
+            if (museumLighting != null) museumLighting.Deactivate();
+            player.TeleportTo(entryRoom.spawn.position,entryRoom.spawn.eulerAngles.y);
+            entryRoom.ShowReturn();
+            events.OnReturnedToReality.Invoke();
+        }
+        void TrackMuseum()
+        {
+            if (museumZone == null) return;
+            bool inside = museumZone.Contains(player.GroundPosition);
+            if (inside && !MuseumVisited)
+            {
+                MuseumVisited = true;
+                if (museumLighting != null) museumLighting.Activate();
+                if (settings.debugMode) Debug.Log("[Forest/Experience] Museum visited",this);
+                events.OnMuseumVisited.Invoke();
+            }
+            if (inside) museumLeftAt = -1;
+            else if (MuseumVisited && museumLeftAt < 0) museumLeftAt = StateTime;
         }
         /// <summary>Flat distance from p to the route: pre-computed corridor, the robot's live NavMesh path and robot→current waypoint.</summary>
         float DistanceFromRoute(Vector3 p)
@@ -232,22 +313,28 @@ namespace ICX8.Forest
         }
         public void ReachExit()
         {
-            if (Completed || State == ExperienceState.ExitReached || State == ExperienceState.ExperienceCompleted || !guidanceStarted ||
-                path.Current == null || path.Current.type != GuideWaypointType.Exit) return;
+            // Exit is triggered exactly once (the trigger keeps reporting while the user stands in the zone).
+            if (exitTriggered || Completed || !guidanceStarted || path.Current == null || path.Current.type != GuideWaypointType.Exit) return;
+            exitTriggered = true;
             Enter(ExperienceState.ExitReached);
         }
         void Enter(ExperienceState state)
         {
             if (Completed) return;
-            State = state; StateTime = 0; lostTime = 0;
+            State = state; StateTime = 0; lostTime = 0; transitionAtBlack = false;
             robot.motion.AccelerationOverride = 0; // orbit override never leaks into other states (e.g. debug skip)
             if (settings.debugMode) Debug.Log("[Forest/Experience] " + state,this);
             robot.attention.End(); robot.lightController.Color = settings.normalColor;
             switch (state)
             {
-                case ExperienceState.FreeExploration: events.OnExplorationStarted.Invoke(); break;
+                case ExperienceState.Lobby: events.OnLobbyEntered.Invoke(); break;
+                case ExperienceState.FreeExploration: museumLeftAt = -1; events.OnExplorationStarted.Invoke(); break;
                 case ExperienceState.DuskTransition: events.OnDuskStarted.Invoke(); break;
-                case ExperienceState.RobotApproach: robot.Show(true); robot.stateMachine.Set(RobotMotionState.Approaching); events.OnRobotSpawned.Invoke(); break;
+                case ExperienceState.RobotApproach:
+                    // Appear near the user (out of view, behind them) instead of walking from a far spawn point.
+                    if (!robot.SpawnNear(player.GroundPosition,player.Forward,settings.robotSpawnDistance) && settings.debugMode)
+                        Debug.LogWarning("[Forest/Robot] No reachable spawn near the user; robot starts from its scene position.",this);
+                    robot.Show(true); robot.stateMachine.Set(RobotMotionState.Approaching); events.OnRobotSpawned.Invoke(); break;
                 case ExperienceState.RobotAttention: robot.motion.Stop(); robot.attention.Begin(); robot.stateMachine.Set(RobotMotionState.Attention); events.OnRobotAttentionStarted.Invoke(); break;
                 case ExperienceState.RobotOrbit: robot.BeginOrbit(); robot.stateMachine.Set(RobotMotionState.Orbiting); break;
                 case ExperienceState.WaitingForPlayer: robot.motion.Stop(); robot.attention.Begin(); robot.stateMachine.Set(RobotMotionState.Waiting); break;
@@ -268,13 +355,16 @@ namespace ICX8.Forest
             if (!settings.debugMode || !started || Completed) return;
             switch (State)
             {
+                case ExperienceState.Lobby: Enter(ExperienceState.EnteringForest); break;
+                case ExperienceState.EnteringForest:
+                case ExperienceState.ReturnToReality: break; // automatic fades
                 case ExperienceState.FreeExploration: Enter(ExperienceState.DuskTransition); break;
                 case ExperienceState.DuskTransition: environmentDirector.Apply(1); robot.lightController.Dusk=1; Enter(ExperienceState.RobotApproach); break;
                 case ExperienceState.RobotApproach: Enter(ExperienceState.RobotAttention); break;
                 case ExperienceState.RobotAttention: Enter(ExperienceState.RobotOrbit); break;
                 case ExperienceState.RobotOrbit: Enter(ExperienceState.WaitingForPlayer); break;
                 case ExperienceState.CrossroadWaiting: path.Advance(); StartGuidance(); break;
-                case ExperienceState.ExitReached: Enter(ExperienceState.ExperienceCompleted); break;
+                case ExperienceState.ExitReached: Enter(UsesEntryRoom ? ExperienceState.ReturnToReality : ExperienceState.ExperienceCompleted); break;
                 default: Enter(ExperienceState.WaitingForPlayer); break;
             }
         }

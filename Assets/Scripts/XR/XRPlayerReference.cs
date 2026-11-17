@@ -40,6 +40,28 @@ namespace ICX8.Forest
             if (origin == null && headCamera != null) origin = headCamera.transform.root;
         }
         public float DistanceTo(Vector3 point) => FlatDistance(GroundPosition, point);
+
+        /// <summary>
+        /// Moves the rig so that the user's ground position lands on <paramref name="ground"/> and the head looks toward <paramref name="yaw"/> (deg).
+        /// Works for the desktop rig and for an XR Origin (rotation around the head, then translation).
+        /// </summary>
+        public void TeleportTo(Vector3 ground, float yaw)
+        {
+            if (!Ready) return;
+            var body = origin.GetComponent<CharacterController>();
+            bool bodyEnabled = body != null && body.enabled;
+            if (body != null) body.enabled = false;
+            Vector3 head = headCamera.transform.position;
+            Vector3 forward = headCamera.transform.forward; forward.y = 0;
+            float currentYaw = forward.sqrMagnitude > .0001f ? Quaternion.LookRotation(forward).eulerAngles.y : origin.eulerAngles.y;
+            origin.RotateAround(head,Vector3.up,Mathf.DeltaAngle(currentYaw,yaw));
+            Vector3 headNow = headCamera.transform.position;
+            Vector3 offset = new Vector3(ground.x-headNow.x,0,ground.z-headNow.z);
+            origin.position += offset;
+            origin.position = new Vector3(origin.position.x,ground.y+.05f,origin.position.z);
+            if (body != null) body.enabled = bodyEnabled;
+            Physics.SyncTransforms();
+        }
         public static float FlatDistance(Vector3 a, Vector3 b)
         { a.y = b.y = 0; return Vector3.Distance(a,b); }
     }

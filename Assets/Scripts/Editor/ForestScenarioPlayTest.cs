@@ -18,6 +18,7 @@ public static class ForestScenarioPlayTest
     static ExperienceSettings settings;
     static readonly HashSet<ExperienceState> visited=new HashSet<ExperienceState>();
     static readonly List<string> log=new List<string>();
+    static bool museumObserved;
     static bool initialized, stoppedTest, stopObserved, lostTest, lostObserved, returning;
     static float testStarted, pauseUntil, wrongUntil;
     static double realStarted;
@@ -60,7 +61,8 @@ public static class ForestScenarioPlayTest
             manager=Object.FindAnyObjectByType<ForestExperienceManager>(); if (manager==null) return;
             initialized=true; realStarted=EditorApplication.timeSinceStartup; testStarted=Time.time;
             settings=Object.Instantiate(manager.settings);
-            settings.explorationDuration=1; settings.duskDuration=2; settings.debugMode=true;
+            settings.explorationDuration=90; settings.duskDuration=2; settings.debugMode=true;
+            settings.lobbyAutoAdvance=1; settings.fadeDuration=.3f; settings.museumLeaveDelay=1;
             settings.minimumAttentionDuration=.3f; settings.completionDuration=1;
             foreach (var b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include,FindObjectsSortMode.None))
                 foreach (var f in b.GetType().GetFields()) if (f.FieldType==typeof(ExperienceSettings)) f.SetValue(b,settings);
@@ -85,6 +87,18 @@ public static class ForestScenarioPlayTest
         if (errors>0 || EditorApplication.timeSinceStartup-realStarted>RealTimeout)
         { Finish(errors>0 ? "FAILED: runtime errors" : "FAILED: timeout at "+manager.State+" / "+manager.path.Current?.name); return; }
         var rig=manager.player.origin;
+        if (manager.State==ExperienceState.FreeExploration)
+        {
+            // Visit: the user arrives in front of the museum (inside the zone), then walks away along the route.
+            if (manager.MuseumVisited) museumObserved=true;
+            if (manager.museumZone!=null)
+            {
+                var outside=manager.path.waypoints.FirstOrDefault(w=>!manager.museumZone.Contains(w.transform.position));
+                if (outside!=null) MovePlayer(FollowPath(rig.position,outside.transform.position,0,settings.playerSpeed*Time.deltaTime));
+            }
+            return;
+        }
+        if (manager.State==ExperienceState.Lobby || manager.State==ExperienceState.EnteringForest || manager.State==ExperienceState.ReturnToReality) return;
         manager.player.headCamera.transform.LookAt(manager.robot.detector.visualTarget.position);
         if (manager.State==ExperienceState.GuidingPlayer && manager.path.Index>6 && !stoppedTest)
         { stoppedTest=true; pauseUntil=Time.time+settings.stoppedDelay+3; log.Add("TEST player stops"); }
@@ -138,7 +152,11 @@ public static class ForestScenarioPlayTest
         if (manager.Completed)
         {
             manager.ReachExit(); manager.ReachExit();
-            bool pass=completions==1 && stopObserved && lostObserved && crossroadCount>0 && visited.Contains(ExperienceState.RobotOrbit);
+            bool flow=!manager.UsesEntryRoom || (visited.Contains(ExperienceState.Lobby) && visited.Contains(ExperienceState.EnteringForest) &&
+                visited.Contains(ExperienceState.ReturnToReality) && museumObserved &&
+                XRPlayerReference.FlatDistance(manager.player.GroundPosition,manager.entryRoom.spawn.position)<3);
+            log.Add("Entry-room flow: "+flow+" (museum visited "+museumObserved+")");
+            bool pass=completions==1 && stopObserved && lostObserved && crossroadCount>0 && visited.Contains(ExperienceState.RobotOrbit) && flow;
             Finish(pass ? "PASS" : "FAILED: behaviour assertions");
         }
     }
