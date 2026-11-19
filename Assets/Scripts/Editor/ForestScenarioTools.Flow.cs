@@ -17,9 +17,9 @@ public static partial class ForestScenarioTools
 {
     /// <summary>
     /// Route spec: first token = start ("@SceneObject" or trail node). Then "~Node" = NavMesh leg through the terrain,
-    /// "Node" = follow the trail, suffix "+" = force a crossroad stop before that node, "!exit" = hidden exit 7 m beyond.
+    /// "Node" = follow the trail (write spaces as "_"), suffix "+" = force a crossroad stop before that node, "!exit" = hidden exit 7 m beyond, "~@Object" = NavMesh leg to a scene object ("~@Museum" = museum entrance), "!exithere" = exit on the last point.
     /// </summary>
-    public const string DefaultRouteSpec = "@ForestArrival ~Château ~C09 C10+ !exit";
+    public const string DefaultRouteSpec = "C91 Château ~@Exit_roundabout !exithere";
     const string RoomName = "EntryRoom (monde réel)";
     const string ArrivalName = "ForestArrival";
     const string MuseumZoneName = "MuseumZone";
@@ -149,43 +149,7 @@ public static partial class ForestScenarioTools
     static bool PlaceMuseumMarkers(ForestExperienceManager manager)
     {
         var root = manager.transform.parent;
-        var network = Object.FindAnyObjectByType<ForestPathNetwork>(FindObjectsInactive.Include);
-        var castle = manager.gameObject.scene.GetRootGameObjects().FirstOrDefault(g=>g.name=="Castle - island");
-        var courtyard = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(t=>t.name=="Museum courtyard");
-        if (network == null || castle == null) { Debug.LogError("[ForestSetup] Castle or path network missing."); return false; }
-        var filter = Filter(manager);
-        int bridgeNode = network.nodes.FindIndex(n=>n.kind == ForestPathNetwork.NodeKind.Goal);
-        if (bridgeNode < 0 || !SurfaceAt(network.nodes[bridgeNode].position,null,out var bridgeFoot))
-        { Debug.LogError("[ForestSetup] Bridge foot (Château node) not on the NavMesh."); return false; }
-
-        var bounds = new Bounds(castle.transform.position,Vector3.zero);
-        foreach (var r in castle.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
-        Vector3 museum = courtyard != null ? courtyard.position : bounds.center;
-
-        // Nearest reachable walkable spot around the museum courtyard (connected to the bridge, never on a roof).
-        Vector3 arrival = Vector3.zero; bool found = false;
-        foreach (float radius in new[]{0f,4,8,12,16,20,25,30,40})
-        {
-            for (int a=0;a<(radius == 0 ? 1 : 12) && !found;a++)
-            {
-                Vector3 p = museum+Quaternion.Euler(0,a*30,0)*Vector3.forward*radius;
-                foreach (var candidate in SurfaceCandidates(p,museum.y+60))
-                    if (Reachable(candidate,bridgeFoot,filter)) { arrival = candidate; found = true; break; }
-            }
-            if (found) break;
-        }
-        if (!found)
-        {
-            // Fallback: as far as the NavMesh goes from the bridge toward the museum.
-            var partial = new NavMeshPath();
-            NavMesh.SamplePosition(museum,out var mh,60,filter);
-            NavMesh.CalculatePath(bridgeFoot,mh.position,filter,partial);
-            if (partial.corners.Length == 0) { Debug.LogError("[ForestSetup] No walkable spot near the museum."); return false; }
-            arrival = partial.corners[partial.corners.Length-1];
-        }
-        Vector3 look = bounds.center-arrival; look.y = 0;
-        if (look.magnitude < 4) { look = arrival-bridgeFoot; look.y = 0; }
-
+        if (!MuseumEntrance(manager,out var arrival,out var look,out var museum,out bool found)) return false;
         var arrivalT = FindOrCreate(root,ArrivalName);
         Undo.RecordObject(arrivalT,"Museum markers");
         arrivalT.position = arrival; arrivalT.rotation = Quaternion.LookRotation(look.normalized);
@@ -210,6 +174,49 @@ public static partial class ForestScenarioTools
         return true;
     }
 
+    /// <summary>Nearest walkable spot in front of the museum courtyard that is connected to the bridge (never on a roof).</summary>
+    static bool MuseumEntrance(ForestExperienceManager manager,out Vector3 arrival,out Vector3 look,out Vector3 museum,out bool found)
+    {
+        arrival = look = museum = Vector3.zero; found = false;
+        var network = Object.FindAnyObjectByType<ForestPathNetwork>(FindObjectsInactive.Include);
+        var castle = manager.gameObject.scene.GetRootGameObjects().FirstOrDefault(g=>g.name=="Castle - island");
+        var courtyard = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(t=>t.name=="Museum courtyard");
+        if (network == null || castle == null) { Debug.LogError("[ForestSetup] Castle or path network missing."); return false; }
+        var filter = Filter(manager);
+        int bridgeNode = network.nodes.FindIndex(n=>n.kind == ForestPathNetwork.NodeKind.Goal);
+        if (bridgeNode < 0 || !SurfaceAt(network.nodes[bridgeNode].position,null,out var bridgeFoot))
+        { Debug.LogError("[ForestSetup] Bridge foot (Château node) not on the NavMesh."); return false; }
+
+        var bounds = new Bounds(castle.transform.position,Vector3.zero);
+        foreach (var r in castle.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
+        museum = courtyard != null ? courtyard.position : bounds.center;
+
+        // Nearest reachable walkable spot around the museum courtyard (connected to the bridge, never on a roof).
+        foreach (float radius in new[]{0f,4,8,12,16,20,25,30,40})
+        {
+            for (int a=0;a<(radius == 0 ? 1 : 12) && !found;a++)
+            {
+                Vector3 p = museum+Quaternion.Euler(0,a*30,0)*Vector3.forward*radius;
+                foreach (var candidate in SurfaceCandidates(p,museum.y+60))
+                    if (Reachable(candidate,bridgeFoot,filter)) { arrival = candidate; found = true; break; }
+            }
+            if (found) break;
+        }
+        if (!found)
+        {
+            // Fallback: as far as the NavMesh goes from the bridge toward the museum.
+            var partial = new NavMeshPath();
+            NavMesh.SamplePosition(museum,out var mh,60,filter);
+            NavMesh.CalculatePath(bridgeFoot,mh.position,filter,partial);
+            if (partial.corners.Length == 0) { Debug.LogError("[ForestSetup] No walkable spot near the museum."); return false; }
+            arrival = partial.corners[partial.corners.Length-1];
+        }
+        look = bounds.center-arrival; look.y = 0;
+        if (look.magnitude < 4) { look = arrival-bridgeFoot; look.y = 0; }
+
+        return true;
+    }
+
     // ------------------------------------------------------------------ Route
 
     /// <summary>Rebuilds the guide route from a spec (see DefaultRouteSpec). Returns false on error (nothing changed).</summary>
@@ -225,7 +232,7 @@ public static partial class ForestScenarioTools
         if (tokens.Length < 2) { Debug.LogError("[ForestSetup] Route spec too short: "+spec); return false; }
 
         var route = new List<Vector3>(); var junctions = new List<Vector3>(); var log = new List<string>();
-        int previousNode = -1; bool wantExit = false;
+        int previousNode = -1; bool wantExit = false, exitHere = false;
         // Start.
         Vector3 start;
         if (tokens[0].StartsWith("@"))
@@ -247,8 +254,31 @@ public static partial class ForestScenarioTools
         {
             string token = tokens[k];
             if (token == "!exit") { wantExit = true; continue; }
+            if (token == "!exithere") { exitHere = true; continue; } // exit on the last route point (e.g. museum entrance)
+            if (token.StartsWith("~@"))
+            {
+                // NavMesh leg to a scene object; "~@Museum" = the museum entrance (marker created / updated).
+                string objName = token.Substring(2).Replace('_',' ');
+                Vector3 goal;
+                if (objName == "Museum")
+                {
+                    if (!MuseumEntrance(manager,out goal,out _,out _,out _)) return false;
+                    var marker = FindOrCreate(root,"Museum entrance");
+                    Undo.RecordObject(marker,"Rebuild forest route"); marker.position = goal;
+                }
+                else
+                {
+                    var t = root.Cast<Transform>().FirstOrDefault(c=>c.name == objName);
+                    if (t == null) { Debug.LogError("[ForestSetup] Route object not found: "+objName); return false; }
+                    goal = t.position;
+                }
+                if (!SurfaceAt(goal,goal.y,out var g2) || !NavLeg(route,g2,filter)) { Debug.LogError("[ForestSetup] No NavMesh path to "+objName); return false; }
+                log.Add("NavMesh leg → "+objName);
+                previousNode = -1;
+                continue;
+            }
             bool nav = token.StartsWith("~"), forced = token.EndsWith("+");
-            string name = token.Trim('~','+');
+            string name = token.Trim('~','+').Replace('_',' '); // "_" stands for a space in node names
             int node = network.nodes.FindIndex(n=>n.name==name);
             if (node < 0) { Debug.LogError("[ForestSetup] Unknown node "+name); return false; }
             float refY = route[route.Count-1].y;
@@ -269,6 +299,10 @@ public static partial class ForestScenarioTools
                     foreach (var p in poly)
                         if (SurfaceAt(p,route[route.Count-1].y,out var sp) && Vector3.Distance(route[route.Count-1],sp) > 2) route.Add(sp);
                 }
+                // Every real trail junction crossed on the way is a crossroad: the robot stops and shows the way.
+                for (int n=1;n+1<nodes.Count;n++)
+                    if (network.edges.Count(x=>x.a==nodes[n] || x.b==nodes[n]) >= 3 &&
+                        SurfaceAt(network.nodes[nodes[n]].position,route[route.Count-1].y,out var jp)) junctions.Add(jp);
                 log.Add("Trail leg → "+name+" ("+string.Join(" → ",nodes.Select(i=>network.nodes[i].name))+")");
             }
             int degree = network.edges.Count(x=>x.a==node || x.b==node);
@@ -280,7 +314,12 @@ public static partial class ForestScenarioTools
         var exitWP = manager.path.waypoints.FirstOrDefault(w=>w != null && w.type == GuideWaypointType.Exit);
         if (exitWP == null) { Debug.LogError("[ForestSetup] Exit waypoint missing."); return false; }
         Vector3 exitPos = exitWP.transform.position, exitDir = Vector3.forward;
-        if (wantExit)
+        if (exitHere)
+        {
+            exitPos = route[route.Count-1]; route.RemoveAt(route.Count-1);
+            exitDir = exitPos-route[Mathf.Max(0,route.Count-3)]; exitDir.y = 0; exitDir = exitDir.sqrMagnitude > .01f ? exitDir.normalized : Vector3.forward;
+        }
+        else if (wantExit)
         {
             Vector3 last = route[route.Count-1], dir = last-route[Mathf.Max(0,route.Count-3)]; dir.y = 0; dir.Normalize();
             bool ok = false;
@@ -330,7 +369,7 @@ public static partial class ForestScenarioTools
         {
             Undo.RecordObject(exitArea.transform,"Rebuild forest route");
             exitArea.transform.position = exitPos; exitArea.transform.rotation = Quaternion.LookRotation(exitDir);
-            var trees = root.Cast<Transform>().Where(c=>c.name.StartsWith("Exit framing tree")).ToList();
+            var trees = exitHere ? new List<Transform>() : root.Cast<Transform>().Where(c=>c.name.StartsWith("Exit framing tree")).ToList();
             for (int i=0;i<trees.Count;i++)
             {
                 float side = i == 0 ? -1 : 1;
@@ -344,6 +383,15 @@ public static partial class ForestScenarioTools
         var rig = manager.player.origin;
         Undo.RecordObject(rig,"Rebuild forest route"); rig.position = route[0]+Vector3.up*.1f;
         Vector3 fwd = route[Mathf.Min(3,route.Count-1)]-route[0]; fwd.y = 0;
+        // Route starting on a trail node: the forest arrival moves there, facing along the trail, with a small clearing
+        // for the robot's orbit.
+        if (!tokens[0].StartsWith("@") && manager.forestArrival != null)
+        {
+            Undo.RecordObject(manager.forestArrival,"Rebuild forest route");
+            manager.forestArrival.position = route[0];
+            if (fwd.sqrMagnitude > .01f) manager.forestArrival.rotation = Quaternion.LookRotation(fwd.normalized);
+            log.Add("Forest arrival moved to "+tokens[0]+" "+route[0]+", trees cleared: "+ClearTreesAround(route[0],9f));
+        }
         if (manager.forestArrival != null) rig.rotation = Quaternion.Euler(0,manager.forestArrival.eulerAngles.y,0);
         else if (fwd.sqrMagnitude > .01f) rig.rotation = Quaternion.LookRotation(fwd.normalized);
         var playerStart = manager.gameObject.scene.GetRootGameObjects().FirstOrDefault(x=>x.name=="Player Start");
@@ -374,6 +422,7 @@ public static partial class ForestScenarioTools
         log.Add("Length: "+length.ToString("F0")+" m, waypoints "+points.Count+", crossroads "+points.Count(p=>p.type==GuideWaypointType.Crossroad));
         log.Add("Start: "+route[0]+"  Exit: "+exitPos);
         Directory.CreateDirectory("Logs"); File.WriteAllLines("Logs/ForestScenarioRoute.txt",log);
+        BuildExitMarker(manager); // the SORTIE arch follows ExitArea anyway; rebuilt to match the new ground
         SaveScene(manager);
         Debug.Log("[ForestSetup] Route rebuilt ("+length.ToString("F0")+" m, "+points.Count+" waypoints).");
         RouteReport();

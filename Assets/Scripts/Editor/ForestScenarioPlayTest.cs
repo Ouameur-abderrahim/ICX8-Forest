@@ -18,7 +18,10 @@ public static class ForestScenarioPlayTest
     static ExperienceSettings settings;
     static readonly HashSet<ExperienceState> visited=new HashSet<ExperienceState>();
     static readonly List<string> log=new List<string>();
-    static bool museumObserved;
+    static bool museumObserved, touchOk;
+    static float lobbyTime;
+    // The museum visit is only part of the flow when the forest arrival is inside the museum zone.
+    static bool MuseumExpected => manager.museumZone!=null && manager.forestArrival!=null && manager.museumZone.Contains(manager.forestArrival.position);
     static bool initialized, stoppedTest, stopObserved, lostTest, lostObserved, returning;
     static float testStarted, pauseUntil, wrongUntil;
     static double realStarted;
@@ -59,7 +62,7 @@ public static class ForestScenarioPlayTest
         if (!initialized)
         {
             manager=Object.FindAnyObjectByType<ForestExperienceManager>(); if (manager==null) return;
-            initialized=true; realStarted=EditorApplication.timeSinceStartup; testStarted=Time.time;
+            touchOk=false; lobbyTime=0; initialized=true; realStarted=EditorApplication.timeSinceStartup; testStarted=Time.time;
             settings=Object.Instantiate(manager.settings);
             settings.explorationDuration=90; settings.duskDuration=2; settings.debugMode=true;
             settings.lobbyAutoAdvance=1; settings.fadeDuration=.3f; settings.museumLeaveDelay=1;
@@ -73,6 +76,11 @@ public static class ForestScenarioPlayTest
             // Same simulation whatever the editor frame rate (an unfocused editor is throttled to a few fps).
             Time.maximumDeltaTime=.1f;
             Application.runInBackground=true;
+            // Tablet on-screen gamepad: built at runtime and responds to stick / look / run.
+            var pad=TouchGamepad.Create(settings);
+            touchOk=pad.SelfTest(out var touchReport);
+            log.Add("Touch gamepad: "+touchReport);
+            Object.Destroy(pad.gameObject);
         }
         if (lastFrame==Time.frameCount) return;
         lastFrame=Time.frameCount;
@@ -91,11 +99,19 @@ public static class ForestScenarioPlayTest
         {
             // Visit: the user arrives in front of the museum (inside the zone), then walks away along the route.
             if (manager.MuseumVisited) museumObserved=true;
-            if (manager.museumZone!=null)
+            if (MuseumExpected)
             {
                 var outside=manager.path.waypoints.FirstOrDefault(w=>!manager.museumZone.Contains(w.transform.position));
                 if (outside!=null) MovePlayer(FollowPath(rig.position,outside.transform.position,0,settings.playerSpeed*Time.deltaTime));
             }
+            return;
+        }
+        // Entry room: the visit starts only through the door, so the simulated user walks to it.
+        if (manager.State==ExperienceState.Lobby && manager.entryRoom!=null && manager.entryRoom.portal!=null)
+        {
+            lobbyTime=Time.time-testStarted;
+            Vector3 door=manager.entryRoom.portal.transform.position; door.y=rig.position.y;
+            MovePlayer(Vector3.MoveTowards(rig.position,door,settings.playerSpeed*Time.deltaTime));
             return;
         }
         if (manager.State==ExperienceState.Lobby || manager.State==ExperienceState.EnteringForest || manager.State==ExperienceState.ReturnToReality) return;
@@ -153,10 +169,12 @@ public static class ForestScenarioPlayTest
         {
             manager.ReachExit(); manager.ReachExit();
             bool flow=!manager.UsesEntryRoom || (visited.Contains(ExperienceState.Lobby) && visited.Contains(ExperienceState.EnteringForest) &&
-                visited.Contains(ExperienceState.ReturnToReality) && museumObserved &&
+                visited.Contains(ExperienceState.ReturnToReality) && (museumObserved || !MuseumExpected) &&
                 XRPlayerReference.FlatDistance(manager.player.GroundPosition,manager.entryRoom.spawn.position)<3);
-            log.Add("Entry-room flow: "+flow+" (museum visited "+museumObserved+")");
-            bool pass=completions==1 && stopObserved && lostObserved && crossroadCount>0 && visited.Contains(ExperienceState.RobotOrbit) && flow;
+            bool doorStart=!manager.settings.lobbyPortalOnly || lobbyTime>1.5f; // walked to the door (~7 m), no instant start
+            flow&=doorStart;
+            log.Add("Entry-room flow: "+flow+" (museum visited "+museumObserved+", door start after "+lobbyTime.ToString("F1")+" s)");
+            bool pass=touchOk && completions==1 && stopObserved && lostObserved && crossroadCount>0 && visited.Contains(ExperienceState.RobotOrbit) && flow;
             Finish(pass ? "PASS" : "FAILED: behaviour assertions");
         }
     }

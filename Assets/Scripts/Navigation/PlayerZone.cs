@@ -21,11 +21,12 @@ namespace ICX8.Forest
             return Mathf.Abs(p.x) <= half.x && Mathf.Abs(p.y) <= half.y && Mathf.Abs(p.z) <= half.z;
         }
 
-        void OnDrawGizmos()
+        // Only when selected, outline only: no blue layer over the terrain in the Scene view.
+        void OnDrawGizmosSelected()
         {
             var box = GetComponent<BoxCollider>(); if (box == null) return;
-            Gizmos.matrix = transform.localToWorldMatrix; Gizmos.color = new Color(.3f,.8f,1,.25f);
-            Gizmos.DrawCube(box.center,box.size); Gizmos.color = new Color(.3f,.8f,1,.8f); Gizmos.DrawWireCube(box.center,box.size);
+            Gizmos.matrix = transform.localToWorldMatrix; Gizmos.color = new Color(.3f,.8f,1,.8f);
+            Gizmos.DrawWireCube(box.center,box.size);
         }
     }
 }

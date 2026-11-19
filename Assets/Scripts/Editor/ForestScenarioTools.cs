@@ -241,6 +241,7 @@ public static partial class ForestScenarioTools
         if (File.Exists(SnapRequest)) { File.Delete(SnapRequest); SnapRouteToNavMesh(); }
         if (File.Exists(MapRequest)) { File.Delete(MapRequest); ExportForestMap(); }
         if (File.Exists(FlowRequest)) { File.Delete(FlowRequest); SetupEntryFlow(); }
+        if (File.Exists(DensifyRequest)) { File.Delete(DensifyRequest); DensifyForest(); }
         if (File.Exists(RouteRequest))
         {
             string spec = File.ReadAllText(RouteRequest).Trim(); File.Delete(RouteRequest);
@@ -255,6 +256,32 @@ public static partial class ForestScenarioTools
 
     [MenuItem("Tools/Forest Scenario/Rebake NavMesh (robot slope)")]
     public static void RebakeMenu() => Rebake(RobotMaxSlope);
+
+    /// <summary>Temporary root with one Not-Walkable NavMeshModifierVolume per big tree (destroyed after the bake).</summary>
+    static GameObject CreateTreeObstacles(out int count)
+    {
+        count = 0;
+        var root = new GameObject("Tree obstacles (temporary)") { hideFlags = HideFlags.DontSave };
+        int notWalkable = UnityEngine.AI.NavMesh.GetAreaFromName("Not Walkable");
+        var names = new[]{"Pine_Tree","Larch_Tree","Cedar_Tree_03","Stump"};
+        foreach (var t in Terrain.activeTerrains)
+        {
+            var d = t.terrainData; var o = t.transform.position;
+            foreach (var tree in d.treeInstances)
+            {
+                var pf = tree.prototypeIndex < d.treePrototypes.Length ? d.treePrototypes[tree.prototypeIndex].prefab : null;
+                if (pf == null || !names.Contains(pf.name)) continue;
+                var go = new GameObject("Trunk") { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(root.transform,false);
+                go.transform.position = Vector3.Scale(tree.position,d.size)+o;
+                var v = go.AddComponent<Unity.AI.Navigation.NavMeshModifierVolume>();
+                float w = Mathf.Clamp(.6f*tree.widthScale,.4f,1f);
+                v.size = new Vector3(w,4,w); v.center = new Vector3(0,1.5f,0); v.area = notWalkable;
+                count++;
+            }
+        }
+        return root;
+    }
 
     /// <summary>Rebakes the scenario NavMesh with the given agent slope, in place (same asset GUID, scene untouched).</summary>
     public static void Rebake(float maxSlope)
@@ -279,7 +306,12 @@ public static partial class ForestScenarioTools
 
         var started = DateTime.Now;
         Debug.Log("[ForestSetup] Rebaking forest NavMesh, agent slope "+maxSlope+"°...");
-        surface.BuildNavMesh();
+        // Terrain trees are not collected by NavMeshSurface: temporary "Not Walkable" volumes around every trunk
+        // make them real obstacles for the robot (approach, orbit, side-steps, recovery off the trails).
+        var obstacles = CreateTreeObstacles(out int trunkCount);
+        try { surface.BuildNavMesh(); }
+        finally { Object.DestroyImmediate(obstacles); }
+        Debug.Log("[ForestSetup] Tree trunks marked as obstacles: "+trunkCount);
         var built = surface.navMeshData;
         if (built == null || built == existing) { Debug.LogError("[ForestSetup] NavMesh bake produced no data."); return; }
         // Keep the asset (and its GUID referenced by the scene); only its content changes.

@@ -10,7 +10,7 @@ namespace ICX8.Forest
         public AudioMixer mixer;
         public void Initialize()
         {
-            StartLoop(wind,settings.windClip); StartLoop(day,settings.dayClip); StartLoop(night,settings.nightClip);
+            StartLoop(wind,settings.windAmbience ? settings.windClip : null); StartLoop(day,settings.dayClip); StartLoop(night,settings.nightClip);
             Apply(0);
         }
         static void StartLoop(AudioSource source, AudioClip clip)
@@ -26,8 +26,33 @@ namespace ICX8.Forest
             ambienceTarget = on ? 1 : 0;
             if (immediate) { ambience = ambienceTarget; Apply(lastT); }
         }
+        AudioSource animalSource;
+        float nextAnimal = -1;
+        /// <summary>Random spatialised animal call around the user (day or night set, by the dusk value).</summary>
+        void TickAnimals()
+        {
+            if (ambienceTarget <= 0 || ambience <= .01f) { nextAnimal = -1; return; }
+            if (nextAnimal < 0) { nextAnimal = Time.time+Random.Range(settings.animalInterval.x,settings.animalInterval.y); return; }
+            if (Time.time < nextAnimal) return;
+            nextAnimal = Time.time+Random.Range(settings.animalInterval.x,settings.animalInterval.y);
+            var clips = lastT >= .5f ? settings.animalNightClips : settings.animalDayClips;
+            if (clips == null || clips.Length == 0) return;
+            var clip = clips[Random.Range(0,clips.Length)]; if (clip == null) return;
+            var listener = Camera.main != null ? Camera.main.transform : transform;
+            if (animalSource == null)
+            {
+                animalSource = new GameObject("Animal calls").AddComponent<AudioSource>();
+                animalSource.transform.SetParent(transform,false);
+                animalSource.playOnAwake = false; animalSource.spatialBlend = 1; animalSource.dopplerLevel = 0;
+                animalSource.rolloffMode = AudioRolloffMode.Linear; animalSource.minDistance = 5; animalSource.maxDistance = 60;
+            }
+            Vector2 dir = Random.insideUnitCircle.normalized*Random.Range(settings.animalDistance.x,settings.animalDistance.y);
+            animalSource.transform.position = listener.position+new Vector3(dir.x,Random.Range(0f,4f),dir.y);
+            animalSource.PlayOneShot(clip,settings.animalVolume*ambience);
+        }
         void Update()
         {
+            TickAnimals();
             if (Mathf.Approximately(ambience,ambienceTarget)) return;
             ambience = Mathf.MoveTowards(ambience,ambienceTarget,Time.deltaTime/Mathf.Max(.05f,settings.fadeDuration));
             Apply(lastT);
@@ -35,7 +60,7 @@ namespace ICX8.Forest
         public void Apply(float t)
         {
             lastT = t;
-            if (wind != null) wind.volume = ambience*Mathf.Lerp(settings.windVolume,settings.windNightVolume,settings.nightVolumeCurve.Evaluate(t));
+            if (wind != null) wind.volume = !settings.windAmbience ? 0 : ambience*Mathf.Lerp(settings.windVolume,settings.windNightVolume,settings.nightVolumeCurve.Evaluate(t));
             Set(day,ambience*settings.dayVolume*settings.dayVolumeCurve.Evaluate(t),settings.dayMixerParameter);
             Set(night,ambience*settings.nightVolume*settings.nightVolumeCurve.Evaluate(t),settings.nightMixerParameter);
         }

@@ -45,6 +45,7 @@ namespace ICX8.Forest
             environmentDirector.Initialize(); robot.Show(false); path.Begin(robot.transform.position);
             BuildNavigationCorridor();
             fader = ScreenFader.Create(player.headCamera,settings.fadeColor);
+            var steps = player.origin.gameObject.AddComponent<VisitorFootsteps>(); steps.experience = this;
             started = true; events.OnExperienceStarted.Invoke();
             if (UsesEntryRoom)
             {
@@ -75,11 +76,14 @@ namespace ICX8.Forest
             if (!started || Completed) return;
             StateTime += Time.deltaTime;
             float d = robot.detector.Distance;
+            UpdateWrongWayAlarm(d);
+            // Museum lights come on whenever the user reaches the museum (also when the guided route ends there at night).
+            if (State >= ExperienceState.RobotApproach && State <= ExperienceState.ExitReached) TrackMuseum();
             switch (State)
             {
                 case ExperienceState.Lobby:
-                    entryRoom.ShowWelcome(settings.lobbyAutoAdvance-StateTime);
-                    if (StateTime >= settings.lobbyAutoAdvance ||
+                    entryRoom.ShowWelcome(settings.lobbyPortalOnly ? -1 : settings.lobbyAutoAdvance-StateTime);
+                    if ((!settings.lobbyPortalOnly && StateTime >= settings.lobbyAutoAdvance) ||
                         (StateTime > .5f && entryRoom.portal != null && entryRoom.portal.Contains(player.GroundPosition)))
                         Enter(ExperienceState.EnteringForest);
                     break;
@@ -105,7 +109,8 @@ namespace ICX8.Forest
                     {
                         Vector3 offset = robot.transform.position-player.GroundPosition; offset.y = 0;
                         if (offset.sqrMagnitude < .001f) offset = -player.Forward;
-                        robot.motion.Go(player.GroundPosition+offset.normalized*settings.approachDistance,settings.normalSpeed);
+                        // Aim slightly inside approachDistance: stopping exactly on it can leave d a few millimetres above (no transition).
+                        robot.motion.Go(player.GroundPosition+offset.normalized*settings.approachDistance*.85f,settings.normalSpeed);
                         if (StateTime > settings.approachTimeout) Enter(ExperienceState.PlayerLost);
                     }
                     break;
@@ -249,6 +254,27 @@ namespace ICX8.Forest
                 previous=target;
             }
         }
+        /// <summary>
+        /// The user heads off in another direction (away from the guide AND from the route) during the guided visit:
+        /// robot flashes red with a two-tone siren until the user is back on the route / next to the guide.
+        /// </summary>
+        float wrongWayTime;
+        void UpdateWrongWayAlarm(float d)
+        {
+            bool guidedState = State == ExperienceState.GuidingPlayer || State == ExperienceState.GuidingToExit ||
+                State == ExperienceState.CrossroadApproach || State == ExperienceState.CrossroadWaiting ||
+                State == ExperienceState.WaitingForPlayer || State == ExperienceState.PlayerLost;
+            bool wrongNow = settings.wrongWayAlarm && guidanceStarted && guidedState &&
+                d > settings.resumeDistance && DistanceFromRoute(player.GroundPosition) > settings.wrongPathDistance;
+            // Only a sustained wrong direction raises the alarm (no flash for a short side-step); it stops at once.
+            // Only walking off counts (standing still off the route is waiting, not a change of direction);
+            // once the guide has lost the user off the route, the alarm stays on until they come back.
+            wrongWayTime = !wrongNow ? 0 : wrongWayTime+(movement.Moving ? Time.deltaTime : 0);
+            bool alarm = wrongNow && (wrongWayTime >= settings.wrongWayAlarmDelay || State == ExperienceState.PlayerLost);
+            if (alarm != robot.lightController.Alarm && settings.debugMode) Debug.Log("[Forest/Robot] Wrong-way alarm "+(alarm ? "ON" : "off"),this);
+            robot.lightController.Alarm = alarm;
+            robot.audioController.SetSiren(alarm);
+        }
         bool NearWaypoint() => path.Current != null && XRPlayerReference.FlatDistance(robot.transform.position,path.Current.transform.position)<=path.Current.arrivalRadius;
         void Guide(float distance)
         {
@@ -328,7 +354,10 @@ namespace ICX8.Forest
             switch (state)
             {
                 case ExperienceState.Lobby: events.OnLobbyEntered.Invoke(); break;
-                case ExperienceState.FreeExploration: museumLeftAt = -1; events.OnExplorationStarted.Invoke(); break;
+                case ExperienceState.FreeExploration:
+                    museumLeftAt = -1; events.OnExplorationStarted.Invoke();
+                    if (UsesEntryRoom) ExperienceCompletionMessage.Show(player,settings,settings.visitStartMessage,settings.visitStartMessageDuration);
+                    break;
                 case ExperienceState.DuskTransition: events.OnDuskStarted.Invoke(); break;
                 case ExperienceState.RobotApproach:
                     // Appear near the user (out of view, behind them) instead of walking from a far spawn point.

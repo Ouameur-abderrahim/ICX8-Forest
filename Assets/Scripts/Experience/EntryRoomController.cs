@@ -25,7 +25,9 @@ namespace ICX8.Forest
         {
             portalActive = true;
             if (sign != null) sign.text = settings.roomWelcomeText;
-            if (countdown != null) countdown.text = string.Format(settings.roomCountdownFormat,Mathf.CeilToInt(Mathf.Max(0,secondsLeft)));
+            if (countdown != null)
+                countdown.text = secondsLeft < 0 ? settings.roomPortalHint // door only: no countdown
+                    : string.Format(settings.roomCountdownFormat,Mathf.CeilToInt(Mathf.Max(0,secondsLeft)));
         }
 
         public void ShowReturn()

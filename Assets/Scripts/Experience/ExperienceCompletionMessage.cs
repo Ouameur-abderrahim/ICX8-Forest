@@ -11,35 +11,46 @@ namespace ICX8.Forest
         XRPlayerReference player;
         ExperienceSettings settings;
         TextMesh text;
-        float shownAt;
+        float shownAt, hideAt = -1;
 
         public static ExperienceCompletionMessage Show(XRPlayerReference player, ExperienceSettings settings)
         {
-            if (player == null || settings == null || !settings.showCompletionMessage || string.IsNullOrEmpty(settings.completionMessage))
-                return null;
-            var go = new GameObject("Completion message (runtime)");
-            var message = go.AddComponent<ExperienceCompletionMessage>();
-            message.player = player; message.settings = settings; message.shownAt = Time.time;
-            message.text = go.AddComponent<TextMesh>();
+            if (settings == null || !settings.showCompletionMessage) return null;
+            return Show(player,settings,settings.completionMessage,-1);
+        }
+
+        /// <summary>Shows a message in front of the user; with duration > 0 it fades out and disappears after that time.</summary>
+        public static ExperienceCompletionMessage Show(XRPlayerReference player, ExperienceSettings settings, string message, float duration)
+        {
+            if (player == null || settings == null || string.IsNullOrEmpty(message)) return null;
+            var go = new GameObject("Message (runtime)");
+            var view = go.AddComponent<ExperienceCompletionMessage>();
+            view.player = player; view.settings = settings; view.shownAt = Time.time;
+            view.hideAt = duration > 0 ? Time.time+duration : -1;
+            view.text = go.AddComponent<TextMesh>();
             var font = settings.completionMessageFont != null ? settings.completionMessageFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            message.text.font = font;
+            view.text.font = font;
             if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            message.text.text = settings.completionMessage;
-            message.text.anchor = TextAnchor.MiddleCenter;
-            message.text.alignment = TextAlignment.Center;
-            message.text.fontSize = 64;
-            message.text.characterSize = settings.completionMessageSize;
-            message.text.color = new Color(settings.completionMessageColor.r,settings.completionMessageColor.g,settings.completionMessageColor.b,0);
-            message.Place(true);
-            return message;
+            view.text.text = message;
+            view.text.anchor = TextAnchor.MiddleCenter;
+            view.text.alignment = TextAlignment.Center;
+            view.text.fontSize = 64;
+            view.text.characterSize = settings.completionMessageSize;
+            view.text.color = new Color(settings.completionMessageColor.r,settings.completionMessageColor.g,settings.completionMessageColor.b,0);
+            view.Place(true);
+            return view;
         }
 
         void LateUpdate()
         {
             if (player == null || !player.Ready) return;
             Place(false);
-            var c = text.color; c.a = settings.completionMessageColor.a*Mathf.Clamp01((Time.time-shownAt)/Mathf.Max(.01f,settings.completionMessageFade));
+            float fade = Mathf.Max(.01f,settings.completionMessageFade);
+            float alpha = Mathf.Clamp01((Time.time-shownAt)/fade);
+            if (hideAt > 0) alpha = Mathf.Min(alpha,Mathf.Clamp01((hideAt-Time.time)/fade));
+            var c = text.color; c.a = settings.completionMessageColor.a*alpha;
             text.color = c;
+            if (hideAt > 0 && Time.time >= hideAt) Destroy(gameObject);
         }
 
         // Follows the head lazily (comfortable in XR), always facing the user.

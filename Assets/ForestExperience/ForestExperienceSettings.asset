@@ -204,6 +204,20 @@ MonoBehaviour:
   nightClip: {fileID: 8300000, guid: 5d41c6eeeb0fa974fabbf9b7aaa1254a, type: 3}
   attentionClip: {fileID: 8300000, guid: 81695d1d533734d769d8f1c3bd6cab50, type: 3}
   successClip: {fileID: 8300000, guid: 906e19302b3f74bf58786e11a36f624d, type: 3}
+  windAmbience: 0
+  animalDayClips:
+  - {fileID: 8300000, guid: e470a07023367354fbfd9030367d50ab, type: 3}
+  - {fileID: 8300000, guid: fc637f6f343543c469360aac98399b46, type: 3}
+  - {fileID: 8300000, guid: 8ffde8d29fe84854ea4a6a04459f4d82, type: 3}
+  - {fileID: 8300000, guid: f849d13f46aabfa44b09f20e247a744c, type: 3}
+  animalNightClips:
+  - {fileID: 8300000, guid: 325631e3a3dd6554489d822314167612, type: 3}
+  - {fileID: 8300000, guid: adec86daeff9c914ebcad89840070648, type: 3}
+  - {fileID: 8300000, guid: 2d449749c6378284895865786c6ea9be, type: 3}
+  - {fileID: 8300000, guid: 3701fbaf1e712f447b6c0dfc0a5635f1, type: 3}
+  animalVolume: 0.55
+  animalInterval: {x: 5, y: 12}
+  animalDistance: {x: 8, y: 25}
   windVolume: 0.22
   dayVolume: 0.3
   nightVolume: 0.4
@@ -218,7 +232,22 @@ MonoBehaviour:
   gravity: -20
   speedSmoothing: 8
   teleportThreshold: 3
+  touchControls: 2
+  touchLookSensitivity: 0.15
+  gamepadLookSpeed: 120
+  runMultiplier: 1.8
+  jumpHeight: 1
+  touchControlsScale: 1
+  touchControlsOpacity: 0.55
   debugMode: 0
   fastExploration: 0
   showGizmos: 1
   debugExplorationDuration: 10
+  footstepClips:
+  - {fileID: 8300000, guid: 6d2aec4581eedee488f4c472449902ad, type: 3}
+  - {fileID: 8300000, guid: 0bbcd121395409f42bcffa4abf57d91b, type: 3}
+  - {fileID: 8300000, guid: 9838ffc5816702f4f9843678727c5d2f, type: 3}
+  - {fileID: 8300000, guid: 4a0d04ae017589c45a785134a254ecf4, type: 3}
+  footstepVolume: 0.45
+  footstepStride: 0.75
+  wrongWaySiren: 0

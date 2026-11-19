@@ -169,3 +169,102 @@ L'orbite enchaîne ses segments dans la même image (aucune image d'arrêt entre
 La sauvegarde hors Assets permet de récupérer l'état précédant cette intégration. Les assets de terrain partagés n'ont pas été intentionnellement modifiés par l'outil du scénario ; les changements locaux déjà présents avant cette tâche ont été conservés.
 
 Ne pas utiliser les anciens menus de reconstruction du château ou de placement d'animaux pour configurer ce scénario : ils servent à l'ancien mode de démonstration.
+
+## Session 5 — Forêt complète (densification)
+
+`Tools > Forest Scenario > Densify Forest (fill empty areas with trees)` (ou `Logs/ForestScenarioDensify.request`)
+plante des arbres de terrain (pin 62 %, mélèze 23 %, cèdre 15 %, taille et teinte variées) dans les zones vides de tous les terrains :
+- espacement ≈ 6 m (écart minimal 4,3 m) partout, ≈ 3,6 m (écart 2,9 m) dans le **cœur dense** (75 m autour de C09, C10, C14 et de la sortie) ;
+- zones laissées dégagées : lac et ruisseau (+4 m), île du château / `MuseumZone` (+12 m), sentiers (4 m) et carrefours (7 m),
+  couloir du parcours guidé (5 m de chaque côté), croisements (8 m), sortie (6 m), `ForestArrival` (26 m : orbite + apparition du robot),
+  pentes > 34°, rochers et bâtiments ;
+- aucun arbre existant n'est supprimé ; annulable par Undo ou en restaurant les `TerrainData` depuis git.
+
+Résultat : +10 774 arbres (dont 1 448 dans le cœur dense). Après plantation : **Rebake NavMesh** (50°), rapport de parcours
+0 détour / 0 inaccessible, test Play Mode PASS.
+Attention : si le parcours est reconstruit plus tard (`Rebuild Route`), le nouveau tracé peut traverser des arbres plantés ici.
+Rebaker puis lire le rapport de détours ; supprimer à la main (outil pinceau du terrain, Shift) les arbres qui bloquent.
+
+## Session 6 — Tablette (manette à l'écran) et guidage sur les sentiers
+
+### Jouer sur tablette
+`TouchGamepad` (créé automatiquement par `ForestDesktopPlayer`, aucune configuration de scène) :
+- **joystick « Avancer »** à gauche : il apparaît sous le pouce ;
+- **joystick « Caméra »** en bas à droite (même aspect que « Avancer ») : la vue tourne en continu à `gamepadLookSpeed` °/s ;
+- **glisser sur la moitié droite** pour regarder aussi ;
+- boutons **Courir** (à maintenir) et **Recentrer** (vue horizontale), à gauche du joystick caméra ;
+- plusieurs doigts en même temps ; manette masquée quand un casque XR est actif.
+
+Une manette physique marche aussi : stick gauche pour avancer, stick droit pour regarder, clic du stick gauche ou gâchette droite pour courir, Y pour recentrer. Au clavier, Maj fait courir.
+
+Réglages (`ExperienceSettings > Tablet touch controls / gamepad`) :
+- `Touch Controls` : Auto = tablette ou téléphone uniquement ; Always = aussi sur PC, la souris joue le doigt ; Never ;
+- `touchLookSensitivity`, `gamepadLookSpeed`, `runMultiplier`, `touchControlsScale`, `touchControlsOpacity`.
+
+Le test Play Mode vérifie la manette : stick, relâchement, regard, course.
+Pour une tablette, passer la plateforme de build sur Android ou iOS (File > Build Profiles).
+
+### Guidage logique sur les sentiers
+Parcours : `@ForestArrival ~Château Impasse_A !exit`.
+- Musée → pont → pied du pont (`Château`), puis **uniquement les sentiers** :
+  J6 → J5 → J4 → J3 → J2 → J1 → cul-de-sac « Impasse A » ;
+- la sortie est cachée 7 m après le bout du sentier, entre les arbres ;
+- longueur 417 m, 6 croisements : le robot s'arrête et montre la direction à **chaque** vrai embranchement (nœud de degré ≥ 3) ;
+- pourquoi pas la forêt du sud-est : le réseau de sentiers du château n'y est relié que par un détour de 2,3 km ;
+- dans une spec, un espace dans un nom de nœud s'écrit `_`.
+Après la reconstruction : `Densify Forest` a rebouché l'ancien couloir à travers bois et densifié la forêt autour de la nouvelle sortie (+3 879 arbres).
+Résultat : rebake à 50°, 0 détour / 0 inaccessible, test PASS.
+
+### Départ en forêt (plus devant le musée)
+Parcours : `C91 Impasse_A !exit`.
+- Départ au carrefour **C91**, en forêt au sud, à environ 450 m du musée. `ForestArrival` y est déplacé automatiquement, face au sentier.
+- Le robot suit les sentiers C91 → C92 → K2 → J4 → J3 → J2 → J1 → Impasse A : 357 m, 6 croisements, 1 petit détour de 7 m avant un croisement.
+- Le musée n'est plus sur le trajet : la nuit tombe après `explorationDuration` (30 s). Le test n'exige la visite du musée que si `ForestArrival` est dans `MuseumZone`.
+- Pour revenir au départ devant le musée : `Tools > Forest Scenario > Rebuild Route` avec la spec `@ForestArrival ~Château Impasse_A !exit`, après avoir replacé `ForestArrival` devant le musée.
+- Correctif : le robot vise 85 % d'`approachDistance`. S'arrêter pile à 2,50 m le laissait bloqué jusqu'au délai maximal (3 min).
+
+### Robot silencieux
+`ExperienceSettings > Audio > Robot Sounds` (décoché par défaut) : plus de signal d'attention ni de carillon de réussite.
+Toutes les sources audio du robot sont coupées. Le guidage passe par la lumière, les gestes et l'orientation du robot.
+Les sons de la forêt (vent, jour, nuit) ne changent pas. Cocher la case pour réactiver les sons du robot.
+
+### Destination = musée, sortie visible, eau masquée, sons d'animaux, saut
+- **Parcours** `C91 Château ~@Museum !exithere` : forêt C91, sentiers C92, K2, J6, puis le pied du pont, le pont, et l'**entrée du musée**.
+  L'entrée du musée est la sortie, d'où l'on retourne à la salle d'entrée. 457 m, 3 croisements.
+  Tokens : `~@Objet` = trajet sur le NavMesh jusqu'à un objet de la scène (`~@Museum` = entrée du musée, marqueur `Museum entrance`) ;
+  `!exithere` = sortie sur le dernier point.
+- **Sortie visible** : arche verte lumineuse avec **SORTIE** (lisible des deux côtés), sous-titre « Retour au monde réel » et lumière verte.
+  L'arche est enfant d'`ExitArea` : elle suit la sortie et est reconstruite à chaque `Rebuild Route`.
+  Menu `Tools > Forest Scenario > Build Visible Exit`. Textes : `exitSignText`, `exitSignSubtitle`.
+- **Couches d'eau** (ruisseau sur l'ancien sentier, lac du château) **masquées**, pour voir la texture réelle du sol.
+  `Tools > Forest Scenario > Water Layers > Show / Hide`. Rien n'est supprimé.
+- **Sons** : plus de bruit de vent (`windAmbience` décoché). Il reste la boucle de grillons la nuit et des **cris d'animaux** aléatoires,
+  spatialisés à 8–25 m de l'utilisateur toutes les 5–12 s : grenouilles et grillons le jour, chouette, loups, chauves-souris et grenouilles la nuit.
+  Réglages : `animalDayClips`, `animalNightClips`, `animalVolume`, `animalInterval`, `animalDistance`.
+- **Saut** : ✕ sur PS4 (A sur Xbox), Espace, bouton tactile « Sauter ». `jumpHeight` vaut 1 m ; 0 désactive le saut.
+- **Début de la visite par la porte** : `lobbyPortalOnly` (coché) = la visite ne démarre **qu'en traversant la porte lumineuse** de la salle, sans minuterie.
+  Le panneau affiche `roomPortalHint`. À l'arrivée en forêt, le message `visitStartMessage` (« La visite commence ») s'affiche
+  devant l'utilisateur pendant `visitStartMessageDuration` s (texte en 3D, lisible aussi dans un casque).
+  Décocher pour revenir à l'entrée automatique au bout de `lobbyAutoAdvance` s. Les boutons tactiles sont masqués (`touchControls` = Never).
+
+### Obstacles, alarme de mauvaise direction, pas du visiteur
+- **Arbres = obstacles pour le robot** : `NavMeshSurface` ne prend pas en compte les arbres du terrain. Pendant chaque `Rebake`, un volume
+  « Not Walkable » temporaire est donc placé autour de chaque tronc (pin, mélèze, cèdre, souche : 20 219), puis supprimé après le calcul.
+  `Tools > Forest Scenario > Report Robot Obstacles` vérifie l'effet (49/49 troncs exclus du NavMesh). Le parcours reste sans zone inaccessible.
+- **Alarme de mauvaise direction** (`wrongWayAlarm`) : si le visiteur s'éloigne à la fois du robot et du parcours pendant plus de
+  `wrongWayAlarmDelay` (1,5 s), la lumière du robot **clignote en rouge** (`wrongWayColor`, `sirenFlashRate`) et une **sirène deux tons**
+  (« pin-pon » 435/651 Hz, générée, ou `sirenClip`) retentit depuis le robot. Tout s'arrête dès que le visiteur revient.
+  La sirène est indépendante de `robotSounds` : c'est un signal de sécurité.
+- **Pas du visiteur** : un son de pas sur l'herbe tous les `footstepStride` m (0,75 m), avec hauteur et volume légèrement variés.
+  Silencieux dans la salle, pendant les fondus et pendant les sauts. Réglages : `footstepClips`, `footstepVolume`.
+
+### Sortie près du rond-point du puits (au pied du rempart)
+- Le rond-point pavé avec le puits (`castle/well`, vers 268, 308, 252) est sur une place **fermée par le rempart** :
+  un mur de 9 m tout autour, sans passage à pied. Il n'est accessible ni au robot ni au visiteur.
+- La sortie est donc **au pied du rempart, au bout de l'allée pavée est** du rond-point, au marqueur `Exit roundabout` (296,5 ; 303 ; 281,5).
+  L'arche SORTIE y est reconstruite automatiquement.
+- Parcours `C91 Château ~@Exit_roundabout !exithere` : 570 m, 3 croisements, 0 zone inaccessible.
+- Pour déplacer la sortie : bouger `Exit roundabout`, puis `Rebuild Route` avec cette spec.
+  Requête `Logs/ForestScenarioExitNear.request` : « at x z » pour un point précis, « well » pour le point accessible le plus proche d'un objet.
+- Sons du robot : tous coupés (`robotSounds` et `wrongWaySiren` décochés). L'alarme de mauvaise direction n'affiche plus que la lumière rouge.
+  Elle se déclenche quand le visiteur **marche** hors du parcours pendant plus de 1,5 s, ou quand le robot l'a perdu alors qu'il est hors du parcours.
