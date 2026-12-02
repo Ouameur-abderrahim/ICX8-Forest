@@ -1,0 +1,253 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3f94fcce508b49c0aad002969debf5f, type: 3}
+  m_Name: ForestExperienceSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ICX8.Forest.ExperienceSettings
+  explorationDuration: 30
+  duskDuration: 30
+  completionDuration: 3
+  normalSpeed: 1.8
+  slowSpeed: 0.8
+  orbitSpeed: 2.2
+  acceleration: 2
+  rotationSpeed: 100
+  approachDistance: 2.5
+  resumeDistance: 3
+  stopDistance: 5
+  crossroadWaitingDistance: 3
+  stoppingDistance: 0.25
+  lostPlayerDelay: 4
+  attentionRepeatDelay: 5
+  orbitRadius: 2
+  orbitDuration: 6
+  safetyRadius: 1.2
+  orbitSamples: 24
+  orbitTimeout: 22
+  approachTimeout: 180
+  sampleRadius: 2
+  repathInterval: 0.6
+  stuckDelay: 5
+  movementThreshold: 0.12
+  stoppedDelay: 1.5
+  crossroadApproachDistance: 5
+  wrongPathDistance: 4
+  turnTolerance: 12
+  crossroadSignalDuration: 1.5
+  glanceInterval: 4
+  glanceDuration: 0.6
+  attentionAngle: 30
+  attentionApproachDelta: 0.4
+  minimumAttentionDuration: 1
+  pulsePeriod: 2
+  gestureAngle: 12
+  gestureHeight: 0.025
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  sightMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  groundProbeHeight: 0.2
+  groundProbeDistance: 15
+  dayColor: {r: 1, g: 0.78, b: 0.52, a: 1}
+  nightColor: {r: 0.38, g: 0.48, b: 0.7, a: 1}
+  dayFogColor: {r: 0.6, g: 0.65, b: 0.55, a: 1}
+  nightFogColor: {r: 0.05, g: 0.07, b: 0.12, a: 1}
+  daySunRotation: {x: 18, y: -35, z: 0}
+  nightSunRotation: {x: -8, y: -35, z: 0}
+  dayIntensity: 1.2
+  nightIntensity: 0.12
+  dayAmbient: 0.8
+  nightAmbient: 0.2
+  dayFog: 0.003
+  nightFog: 0.016
+  daySkyExposure: 1
+  nightSkyExposure: 0.22
+  exitLightIntensity: 3
+  skyboxOverride: {fileID: 0}
+  lightCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  fogCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  dayVolumeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: -0.9
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.1
+      inSlope: -0.9
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  nightVolumeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  robotLightCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.6
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1.5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  normalColor: {r: 0.3, g: 0.75, b: 1, a: 1}
+  alertColor: {r: 1, g: 0.45, b: 0.08, a: 1}
+  successColor: {r: 0.2, g: 1, b: 0.4, a: 1}
+  robotLightIntensity: 2
+  pulseMinimum: 0.4
+  windClip: {fileID: 8300000, guid: bb427de90fa3efa48b505a7dda78c611, type: 3}
+  dayClip: {fileID: 0}
+  nightClip: {fileID: 8300000, guid: 5d41c6eeeb0fa974fabbf9b7aaa1254a, type: 3}
+  attentionClip: {fileID: 8300000, guid: 81695d1d533734d769d8f1c3bd6cab50, type: 3}
+  successClip: {fileID: 8300000, guid: 906e19302b3f74bf58786e11a36f624d, type: 3}
+  windAmbience: 0
+  animalDayClips:
+  - {fileID: 8300000, guid: e470a07023367354fbfd9030367d50ab, type: 3}
+  - {fileID: 8300000, guid: fc637f6f343543c469360aac98399b46, type: 3}
+  - {fileID: 8300000, guid: 8ffde8d29fe84854ea4a6a04459f4d82, type: 3}
+  - {fileID: 8300000, guid: f849d13f46aabfa44b09f20e247a744c, type: 3}
+  animalNightClips:
+  - {fileID: 8300000, guid: 325631e3a3dd6554489d822314167612, type: 3}
+  - {fileID: 8300000, guid: adec86daeff9c914ebcad89840070648, type: 3}
+  - {fileID: 8300000, guid: 2d449749c6378284895865786c6ea9be, type: 3}
+  - {fileID: 8300000, guid: 3701fbaf1e712f447b6c0dfc0a5635f1, type: 3}
+  animalVolume: 0.55
+  animalInterval: {x: 5, y: 12}
+  animalDistance: {x: 8, y: 25}
+  windVolume: 0.22
+  dayVolume: 0.3
+  nightVolume: 0.4
+  signalVolume: 0.55
+  audioMinDistance: 2
+  audioMaxDistance: 25
+  dayMixerParameter: ForestDay
+  nightMixerParameter: ForestNight
+  playerSpeed: 2.5
+  mouseSensitivity: 0.1
+  headHeight: 1.65
+  gravity: -20
+  speedSmoothing: 8
+  teleportThreshold: 3
+  touchControls: 2
+  touchLookSensitivity: 0.15
+  gamepadLookSpeed: 120
+  runMultiplier: 1.8
+  jumpHeight: 1
+  touchControlsScale: 1
+  touchControlsOpacity: 0.55
+  debugMode: 0
+  fastExploration: 0
+  showGizmos: 1
+  debugExplorationDuration: 10
+  footstepClips:
+  - {fileID: 8300000, guid: 6d2aec4581eedee488f4c472449902ad, type: 3}
+  - {fileID: 8300000, guid: 0bbcd121395409f42bcffa4abf57d91b, type: 3}
+  - {fileID: 8300000, guid: 9838ffc5816702f4f9843678727c5d2f, type: 3}
+  - {fileID: 8300000, guid: 4a0d04ae017589c45a785134a254ecf4, type: 3}
+  footstepVolume: 0.45
+  footstepStride: 0.75
+  wrongWaySiren: 0
