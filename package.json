@@ -1,0 +1,19 @@
+{
+  "name": "icx8-forest-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/validate-web.mjs",
+    "web:build": "node scripts/build-web.mjs",
+    "web:prepare": "node scripts/prepare-web.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test web/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

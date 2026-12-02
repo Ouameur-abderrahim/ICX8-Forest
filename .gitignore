@@ -115,3 +115,8 @@ InitTestScene*.unity*
 
 # Local terrain backups made by Tools/Forest/Build Castle and Path Network (restored before each rebuild)
 /[Bb]ackups/
+
+# Local Cloudflare tooling. web-dist/ is the versioned, deployable Unity export.
+/node_modules/
+/.wrangler/
+/worker-dry-run/

@@ -1,0 +1,69 @@
+{
+  "/Build/WebGL.data.unityweb": {
+    "size": 241525379,
+    "sha256": "efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7",
+    "parts": [
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/0.bin",
+        "size": 20971520,
+        "sha256": "ee00292ecba3cd495b9010dd647db7b770d48dc438669d3617dfeafb66cb28dd"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/1.bin",
+        "size": 20971520,
+        "sha256": "fd50ed6b6d3cda24530b74369c08b943ea0678a56576c088f0d321bb3852f524"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/2.bin",
+        "size": 20971520,
+        "sha256": "196e54ae1248db0e007f44cfae7c53d6159fd253acdcd61e29215acf176f5d23"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/3.bin",
+        "size": 20971520,
+        "sha256": "f35700dd95a42213090c38987971d95fe31d7c872857704e6df0fc821afbf28f"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/4.bin",
+        "size": 20971520,
+        "sha256": "75fd87bbc28a337b1814427a312cd0c4e0e2503386eee5a60e2a99be487bd4a7"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/5.bin",
+        "size": 20971520,
+        "sha256": "c49afce6dea56dbb29aea5a886006aaff76e5c228c3f1bef64feaa4fc0c96465"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/6.bin",
+        "size": 20971520,
+        "sha256": "17310be9a849ecb58c8eac4ad19ccd3d68e8a70f7a002aa20a097fca9d367417"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/7.bin",
+        "size": 20971520,
+        "sha256": "55a82ce12499b2b4bb49f876f35da7f3bbcf653c76cdfbdc56f5a8fe1308d3ad"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/8.bin",
+        "size": 20971520,
+        "sha256": "221d5727e02f1cd08e5bf5297d75c849dc6f1534dd451907fec0a24fa9d756fb"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/9.bin",
+        "size": 20971520,
+        "sha256": "761919ea83705403acc554cef03fb549e65067d93a6f0538d67bb2e021bf2f9a"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/10.bin",
+        "size": 20971520,
+        "sha256": "65732dcbf1431ba037fd85ea91e874ef28753e5b2d5566c5baa110b3622c1556"
+      },
+      {
+        "path": "/_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/11.bin",
+        "size": 10838659,
+        "sha256": "41aa098a694c06bff3747be3a107d0c0f3938cabfe3591f22310eafebf599d3a"
+      }
+    ],
+    "contentType": "application/octet-stream"
+  }
+}
