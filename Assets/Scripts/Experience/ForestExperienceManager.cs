@@ -360,7 +360,7 @@ namespace ICX8.Forest
                     break;
                 case ExperienceState.DuskTransition: events.OnDuskStarted.Invoke(); break;
                 case ExperienceState.RobotApproach:
-                    // Appear near the user (out of view, behind them) instead of walking from a far spawn point.
+                    // Appear in front of the user when reachable, then walk toward them.
                     if (!robot.SpawnNear(player.GroundPosition,player.Forward,settings.robotSpawnDistance) && settings.debugMode)
                         Debug.LogWarning("[Forest/Robot] No reachable spawn near the user; robot starts from its scene position.",this);
                     robot.Show(true); robot.stateMachine.Set(RobotMotionState.Approaching); events.OnRobotSpawned.Invoke(); break;

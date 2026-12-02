@@ -29,8 +29,9 @@ namespace ICX8.Forest
         public void FacePlayer() => motion.Face(player.GroundPosition);
 
         /// <summary>
-        /// Places the (hidden) robot on the NavMesh about <paramref name="distance"/> m from the user, preferably behind them,
-        /// so it can then walk to them. Tries several directions; returns false if no reachable spot was found.
+        /// Places the (hidden) robot on the NavMesh about <paramref name="distance"/> m in front of the user,
+        /// so it can then walk toward them. Falls back to other directions if the front is blocked;
+        /// returns false if no reachable spot was found.
         /// </summary>
         public bool SpawnNear(Vector3 around, Vector3 userForward, float distance)
         {
@@ -38,7 +39,8 @@ namespace ICX8.Forest
             userForward.y = 0; if (userForward.sqrMagnitude < .001f) userForward = Vector3.forward;
             userForward.Normalize();
             var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = motion.agent.agentTypeID, areaMask = motion.agent.areaMask };
-            float[] angles = { 180, 150, 210, 120, 240, 90, 270, 0 };
+            // Try straight ahead first, then widen symmetrically; behind the user is a last resort.
+            float[] angles = { 0, 30, 330, 60, 300, 90, 270, 120, 240, 150, 210, 180 };
             foreach (float a in angles)
             {
                 Vector3 candidate = around+Quaternion.Euler(0,a,0)*userForward*distance;

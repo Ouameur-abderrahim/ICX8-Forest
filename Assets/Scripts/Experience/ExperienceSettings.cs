@@ -20,7 +20,7 @@ namespace ICX8.Forest
         public Color fadeColor = Color.black;
         [Tooltip("Dusk starts this many seconds after leaving the museum (or at explorationDuration, whichever comes first).")]
         [Min(0)] public float museumLeaveDelay = 10;
-        [Tooltip("The hidden robot is placed this far behind the user before walking to them.")]
+        [Tooltip("The hidden robot is placed this far in front of the user before walking to them (other directions are tried if the front is blocked).")]
         [Min(3)] public float robotSpawnDistance = 18;
         [TextArea] public string roomWelcomeText = "Poste d'entrée — Forêt ICX8\n\nBienvenue.\nMarchez vers la porte lumineuse\npour entrer dans la forêt.";
         [TextArea] public string roomPortalHint = "Traversez la porte lumineuse\npour commencer la visite";

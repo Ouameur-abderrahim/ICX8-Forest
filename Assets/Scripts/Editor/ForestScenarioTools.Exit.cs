@@ -9,6 +9,96 @@ using Object = UnityEngine.Object;
 /// <summary>Visible exit (glowing arch + "SORTIE" sign, follows ExitArea) and water layer toggle.</summary>
 public static partial class ForestScenarioTools
 {
+    const string SyncExitRequest = "Logs/ForestScenarioSyncExit.request";
+    [InitializeOnLoadMethod]
+    static void WatchMovedExit() => EditorApplication.update += () =>
+    {
+        if (!File.Exists(SyncExitRequest) || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
+        File.Delete(SyncExitRequest);
+        SyncRouteToMovedExit();
+    };
+
+    [MenuItem("Tools/Forest Scenario/Update Route To Moved Exit")]
+    public static void SyncRouteToMovedExit()
+    {
+        var manager = Object.FindAnyObjectByType<ForestExperienceManager>();
+        var exit = Object.FindAnyObjectByType<ExitTrigger>();
+        var marker = exit != null ? exit.transform.Find(ExitMarkerName) : null;
+        var left = marker != null ? marker.Find("Arch post L") : null;
+        var right = marker != null ? marker.Find("Arch post R") : null;
+        if (manager == null || left == null || right == null || manager.path.waypoints.Length < 2)
+        { File.WriteAllText("Logs/ForestScenarioSyncExit.txt","FAILED: missing exit arch or route.\n"); return; }
+
+        // Use the visible doorway, including manual translation, rotation and scale.
+        Vector3 footL = left.TransformPoint(Vector3.down*.5f), footR = right.TransformPoint(Vector3.down*.5f);
+        Vector3 door = (footL+footR)*.5f;
+        Vector3 forward = marker.forward; forward.y = 0; forward.Normalize();
+        var points = manager.path.waypoints.ToList();
+        var last = points[points.Count-1];
+        if (last.type != GuideWaypointType.Exit) return;
+        var from = points[points.Count-2].transform.position;
+        if (Vector3.Dot(forward,from-door) < 0) forward = -forward;
+        var filter = Filter(manager);
+        var route = new NavMeshPath();
+        Vector3 approach = Vector3.zero;
+        bool found = false;
+        Physics.SyncTransforms();
+        // Stop just before the door. Never accept the hidden NavMesh under the castle or its roof.
+        for (float distance = .75f; distance <= 8 && !found; distance += .5f)
+        {
+            Vector3 candidate = door+forward*distance;
+            if (!NavMesh.SamplePosition(candidate,out var hit,1.5f,filter) ||
+                Mathf.Abs(hit.position.y-door.y) > 2 ||
+                Vector3.Dot(hit.position-door,forward) < .25f ||
+                !NavMesh.CalculatePath(from,hit.position,filter,route) || route.status != NavMeshPathStatus.PathComplete) continue;
+            approach = hit.position; found = true;
+        }
+        if (!found)
+        { File.WriteAllText("Logs/ForestScenarioSyncExit.txt","FAILED: no reachable approach at doorway level; scene unchanged.\nDoor: "+door+"\n"); return; }
+
+        Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+        Undo.SetCurrentGroupName("Update route to moved exit");
+        points.RemoveAt(points.Count-1);
+        // Preserve the existing visit and append only the final NavMesh leg.
+        for (int i=1;i<route.corners.Length;i++)
+        {
+            Vector3 a = route.corners[i-1], b = route.corners[i];
+            int steps = Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(a,b)/2.5f));
+            for (int k=1;k<=steps;k++)
+            {
+                Vector3 p = Vector3.Lerp(a,b,(float)k/steps);
+                if (Vector3.Distance(p,approach) < .5f || Vector3.Distance(p,points[points.Count-1].transform.position) < .5f) continue;
+                var go = new GameObject($"WP_{points.Count+1:00}_ExitApproach");
+                Undo.RegisterCreatedObjectUndo(go,"Update route to moved exit");
+                go.transform.SetParent(manager.path.transform,false); go.transform.position = p;
+                points.Add(go.AddComponent<GuideWaypoint>());
+            }
+        }
+        Undo.RecordObject(last.transform,"Update route to moved exit"); last.transform.position = approach;
+        last.transform.SetAsLastSibling(); points.Add(last);
+        Undo.RecordObject(manager.path,"Update route to moved exit"); manager.path.waypoints = points.ToArray();
+
+        // Move the finish volume to the actual doorway without changing the user's visible arch.
+        var parent = marker.parent;
+        Undo.SetTransformParent(marker,manager.transform.parent,"Preserve exit arch");
+        Undo.RecordObject(exit.transform,"Update route to moved exit");
+        exit.transform.position = door; exit.transform.rotation = Quaternion.LookRotation(forward);
+        Undo.SetTransformParent(marker,parent,"Preserve exit arch");
+        var box = exit.GetComponent<BoxCollider>();
+        Undo.RecordObject(box,"Update route to moved exit");
+        float height = Mathf.Max(left.GetComponent<Renderer>().bounds.size.y,right.GetComponent<Renderer>().bounds.size.y);
+        box.center = new Vector3(0,height*.5f,0);
+        box.size = new Vector3(Vector3.Distance(footL,footR),height,2);
+        var target = FindOrCreate(manager.transform.parent,"Exit roundabout");
+        Undo.RecordObject(target,"Update route to moved exit"); target.position = approach;
+        EditorUtility.SetDirty(manager.path); EditorUtility.SetDirty(box);
+        SaveScene(manager); Undo.CollapseUndoOperations(group);
+        RouteReport();
+        File.WriteAllText("Logs/ForestScenarioSyncExit.txt",
+            $"PASS\nDoor: {door:F3}\nRobot approach: {approach:F3}\nDistance to door: {XRPlayerReference.FlatDistance(approach,door):F2} m\nWaypoints: {points.Count}\nVisible arch preserved; finish volume aligned with doorway.\n");
+    }
+
     const string ExitWaterRequest = "Logs/ForestScenarioExitWater.request";
     const string ExitMarkerName = "Exit marker";
     static readonly string[] WaterLayerNames = { "Forest Stream - former trail", "Castle Lake" };

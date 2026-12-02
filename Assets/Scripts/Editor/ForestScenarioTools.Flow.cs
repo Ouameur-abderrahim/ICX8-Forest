@@ -17,7 +17,7 @@ public static partial class ForestScenarioTools
 {
     /// <summary>
     /// Route spec: first token = start ("@SceneObject" or trail node). Then "~Node" = NavMesh leg through the terrain,
-    /// "Node" = follow the trail (write spaces as "_"), suffix "+" = force a crossroad stop before that node, "!exit" = hidden exit 7 m beyond, "~@Object" = NavMesh leg to a scene object ("~@Museum" = museum entrance), "!exithere" = exit on the last point.
+    /// "Node" = follow the trail (write spaces as "_"), suffix "+" = force a crossroad stop before that node, "!exit" = hidden exit 7 m beyond, "~@Object" = NavMesh leg to a scene object ("~@Museum" = museum entrance), "!exithere" = exit on the last point, "!keepexit" = connect to the current exit waypoint and preserve the doorway.
     /// </summary>
     public const string DefaultRouteSpec = "C91 Château ~@Exit_roundabout !exithere";
     const string RoomName = "EntryRoom (monde réel)";
@@ -232,7 +232,7 @@ public static partial class ForestScenarioTools
         if (tokens.Length < 2) { Debug.LogError("[ForestSetup] Route spec too short: "+spec); return false; }
 
         var route = new List<Vector3>(); var junctions = new List<Vector3>(); var log = new List<string>();
-        int previousNode = -1; bool wantExit = false, exitHere = false;
+        int previousNode = -1; bool wantExit = false, exitHere = false, keepExit = false;
         // Start.
         Vector3 start;
         if (tokens[0].StartsWith("@"))
@@ -253,6 +253,7 @@ public static partial class ForestScenarioTools
         for (int k=1;k<tokens.Length;k++)
         {
             string token = tokens[k];
+            if (token == "!keepexit") { keepExit = true; continue; }
             if (token == "!exit") { wantExit = true; continue; }
             if (token == "!exithere") { exitHere = true; continue; } // exit on the last route point (e.g. museum entrance)
             if (token.StartsWith("~@"))
@@ -314,7 +315,17 @@ public static partial class ForestScenarioTools
         var exitWP = manager.path.waypoints.FirstOrDefault(w=>w != null && w.type == GuideWaypointType.Exit);
         if (exitWP == null) { Debug.LogError("[ForestSetup] Exit waypoint missing."); return false; }
         Vector3 exitPos = exitWP.transform.position, exitDir = Vector3.forward;
-        if (exitHere)
+        if (keepExit)
+        {
+            if (wantExit || exitHere || !NavLeg(route,exitPos,filter))
+            { Debug.LogError("[ForestSetup] Cannot connect to the existing exit (or conflicting exit tokens)."); return false; }
+            // Validate the entire new visit before replacing any of its waypoints.
+            for (int i=1;i<route.Count;i++)
+                if (!Reachable(route[i-1],route[i],filter))
+                { Debug.LogError("[ForestSetup] New route has an unreachable segment at "+i+"; existing route preserved."); return false; }
+            if (Vector3.Distance(route[route.Count-1],exitPos) < 1.5f) route.RemoveAt(route.Count-1);
+        }
+        else if (exitHere)
         {
             exitPos = route[route.Count-1]; route.RemoveAt(route.Count-1);
             exitDir = exitPos-route[Mathf.Max(0,route.Count-3)]; exitDir.y = 0; exitDir = exitDir.sqrMagnitude > .01f ? exitDir.normalized : Vector3.forward;
@@ -365,7 +376,7 @@ public static partial class ForestScenarioTools
 
         // Exit area, reassuring light (child) and the two framing trees follow the exit.
         var exitArea = Object.FindAnyObjectByType<ExitTrigger>();
-        if (exitArea != null)
+        if (exitArea != null && !keepExit)
         {
             Undo.RecordObject(exitArea.transform,"Rebuild forest route");
             exitArea.transform.position = exitPos; exitArea.transform.rotation = Quaternion.LookRotation(exitDir);
@@ -422,7 +433,7 @@ public static partial class ForestScenarioTools
         log.Add("Length: "+length.ToString("F0")+" m, waypoints "+points.Count+", crossroads "+points.Count(p=>p.type==GuideWaypointType.Crossroad));
         log.Add("Start: "+route[0]+"  Exit: "+exitPos);
         Directory.CreateDirectory("Logs"); File.WriteAllLines("Logs/ForestScenarioRoute.txt",log);
-        BuildExitMarker(manager); // the SORTIE arch follows ExitArea anyway; rebuilt to match the new ground
+        if (!keepExit) BuildExitMarker(manager); // preserve manually positioned / scaled doors when only the start changes
         SaveScene(manager);
         Debug.Log("[ForestSetup] Route rebuilt ("+length.ToString("F0")+" m, "+points.Count+" waypoints).");
         RouteReport();

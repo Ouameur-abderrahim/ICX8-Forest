@@ -13,7 +13,7 @@ Unity 6000.3.25f1, URP 17.3.0, Input System 1.20.0 et AI Navigation 2.0.14 sont 
 1. **Salle d'entrée (« monde réel »)** : après avoir mis le casque, l'utilisateur est dans une salle neutre et lumineuse (`ForestExperience/EntryRoom (monde réel)`), face à un panneau de bienvenue et à une porte lumineuse. Il entre dans la forêt en traversant la porte, ou automatiquement après `Lobby Auto Advance` (20 s, compte à rebours affiché).
 2. **Fondu, puis arrivée devant le musée** : point `ForestArrival`, sur l'île du château au centre de la forêt, face au château. Les lumières du musée s'allument dès que l'utilisateur est dans `MuseumZone`.
 3. **Exploration** : la nuit tombe au plus tard après `Exploration Duration` (30 s), ou `Museum Leave Delay` (10 s) après être sorti de la zone du musée. La transition dure 30 s.
-4. **Robot** : il apparaît à environ 18 m derrière l'utilisateur (`Robot Spawn Distance`), vient vers lui, attire son attention, fait son orbite, puis le guide sur environ 440 m. Le parcours retraverse le pont, passe à travers les arbres jusqu'au carrefour C09 (1er croisement), suit le sentier de la **forêt dense** du sud-est, puis atteint le 2e croisement et la sortie cachée entre deux arbres près de C10.
+4. **Robot** : il apparaît en priorité à environ 18 m devant l'utilisateur, dans la direction de son regard (`Robot Spawn Distance`), vient vers lui, attire son attention, fait son orbite, puis le guide sur environ 440 m. Si aucun point praticable n'est trouvé devant, il essaie progressivement les côtés, puis l'arrière en dernier recours. Le parcours retraverse le pont, passe à travers les arbres jusqu'au carrefour C09 (1er croisement), suit le sentier de la **forêt dense** du sud-est, puis atteint le 2e croisement et la sortie cachée entre deux arbres près de C10.
 5. **Sortie** : robot vert, son de réussite, lumière rassurante. Puis fondu et **retour dans la salle d'entrée**, avec éclairage normal, forêt silencieuse et message « Vous êtes de retour dans le monde réel… vous pouvez retirer le casque ». C'est l'état `ExperienceCompleted`, déclenché une seule fois.
 
 Nouveaux états (ajoutés en fin d'enum) : `Lobby`, `EnteringForest`, `ReturnToReality`. Nouveaux événements : `OnLobbyEntered`, `OnForestEntered`, `OnMuseumVisited`, `OnReturnedToReality`.
@@ -268,3 +268,14 @@ Les sons de la forêt (vent, jour, nuit) ne changent pas. Cocher la case pour r�
   Requête `Logs/ForestScenarioExitNear.request` : « at x z » pour un point précis, « well » pour le point accessible le plus proche d'un objet.
 - Sons du robot : tous coupés (`robotSounds` et `wrongWaySiren` décochés). L'alarme de mauvaise direction n'affiche plus que la lumière rouge.
   Elle se déclenche quand le visiteur **marche** hors du parcours pendant plus de 1,5 s, ou quand le robot l'a perdu alors qu'il est hors du parcours.
+
+### Sortie devant tower5, à côté de la porte principale (26 novembre 2026)
+- La sortie est déplacée devant `Castle - island/castle/tower5`, sur le côté de l'entrée principale, au point **(206,73 ; 301,08 ; 186,18)**. L'arche SORTIE, sa lumière et le déclencheur de fin de visite suivent le waypoint final.
+- Le marqueur conserve son nom historique `Exit roundabout`, mais se trouve désormais devant tower5. La spécification reste `C91 Château ~@Exit_roundabout !exithere`.
+- Parcours reconstruit : environ **406 m**, **168 waypoints**, **3 croisements**. Vérification NavMesh : **0 segment inaccessible**.
+
+### Raccordement après déplacement manuel de la porte
+- La porte déplacée et redimensionnée est conservée : seuil **(208,365 ; 302,747 ; 198,664)**. Le robot termine à **0,75 m devant**, au point **(207,897 ; 302,875 ; 198,079)** ; le volume de fin de visite est aligné sur la porte.
+- Seule l'approche finale est prolongée : **175 waypoints**, **0 segment inaccessible** après vérification NavMesh.
+- Pour un prochain déplacement de `Exit marker`, utiliser **Tools > Forest Scenario > Update Route To Moved Exit**. Cet outil conserve la géométrie de l'arche et le parcours existant, puis raccorde sa dernière portion à un point accessible devant la porte. Il refuse les points sous le château ou sur son toit.
+- Automatisation équivalente : créer `Logs/ForestScenarioSyncExit.request` en mode édition. Résultat dans `Logs/ForestScenarioSyncExit.txt`, contrôle des segments dans `Logs/ForestScenarioRouteReport.txt`.

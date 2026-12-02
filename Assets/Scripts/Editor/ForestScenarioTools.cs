@@ -245,7 +245,16 @@ public static partial class ForestScenarioTools
         if (File.Exists(RouteRequest))
         {
             string spec = File.ReadAllText(RouteRequest).Trim(); File.Delete(RouteRequest);
-            RebuildRoute(spec.Length > 0 ? spec : DefaultRouteSpec);
+            var messages = new List<string>();
+            Application.LogCallback capture = (message,stack,type) =>
+            { if (message.StartsWith("[ForestSetup]")) messages.Add(message); };
+            Application.logMessageReceived += capture;
+            try { messages.Add(RebuildRoute(spec.Length > 0 ? spec : DefaultRouteSpec) ? "PASS" : "FAILED"); }
+            finally
+            {
+                Application.logMessageReceived -= capture;
+                File.WriteAllLines("Logs/ForestScenarioRouteRequest.txt",messages);
+            }
         }
         if (File.Exists(RebakeRequest))
         {
