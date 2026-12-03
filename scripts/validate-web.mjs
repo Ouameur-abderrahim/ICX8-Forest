@@ -29,6 +29,9 @@ for (const [name, asset] of Object.entries(manifest)) {
   }
   if (total !== asset.size || combined.digest('hex') !== asset.sha256) throw new Error(`Invalid reconstructed asset: ${name}`);
 }
-if (!readFileSync(join(output, 'index.html'), 'utf8').includes('createUnityInstance'))
-  throw new Error('index.html is not a Unity player.');
+if (!existsSync(join(output, 'play.html')) || !readFileSync(join(output, 'play.html'), 'utf8').includes('createUnityInstance'))
+  throw new Error('play.html is not a Unity player.');
+if (!readFileSync(join(output, 'index.html'), 'utf8').includes('launcher.js') ||
+    !readFileSync(join(output, 'launcher.js'), 'utf8').includes('play.html'))
+  throw new Error('index.html is not the start screen that opens play.html.');
 console.log(`Web export verified: ${Object.keys(files).length} assets; all within Cloudflare's size limit.`);

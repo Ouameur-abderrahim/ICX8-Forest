@@ -37,7 +37,8 @@ function save(path, bytes) {
   inventory[path] = { size: bytes.length, sha256: hash(bytes) };
 }
 for (const path of inputs) {
-  const name = relative(source, path).split('\\').join('/');
+  let name = relative(source, path).split('\\').join('/');
+  if (name === 'index.html') name = 'play.html'; // The Unity player page; index.html is the start screen.
   const bytes = readFileSync(path);
   if (bytes.length <= chunkSize) {
     save(name, bytes);
@@ -60,6 +61,8 @@ for (const path of inputs) {
   };
   console.log(`${name}: ${(bytes.length / 1024 / 1024).toFixed(1)} MiB, ${parts.length} parts`);
 }
+for (const file of readdirSync(resolve(root, 'web/launcher')).sort())
+  save(file, readFileSync(resolve(root, 'web/launcher', file)));
 save('_headers', Buffer.from('/_chunks/*\n  Cache-Control: public, max-age=31536000, immutable\n'));
 mkdirSync(resolve(root, 'web'), { recursive: true });
 writeFileSync(resolve(root, 'web/asset-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

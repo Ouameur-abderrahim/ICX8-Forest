@@ -17,6 +17,14 @@ des fichiers statiques. `npm run build` vérifie l'intégrité de l'export déj�
 La même vérification est exécutée par Wrangler avant chaque déploiement.
 Il ne faut pas sélectionner `main` tant que cette branche ne contient pas la version web.
 
+## Page d'accueil
+
+`web/launcher/` contient l'écran d'accueil (HTML, CSS, JS) servi à la racine du site :
+titre, bouton **Commencer le jeu**, commandes et vérification de WebGL 2.
+Le lecteur Unity est publié sous `play.html` (servi à l'adresse `/play`).
+`npm run web:prepare` copie ces fichiers dans `web-dist/` ; après une modification
+de l'écran d'accueil, relancer cette commande puis commiter `web-dist/` et `web/`.
+
 ## Mettre à jour le jeu
 
 Sur une machine avec Unity **6000.3.25f1**, une licence Unity active et le module

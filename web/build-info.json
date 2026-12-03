@@ -1,6 +1,6 @@
 {
-  "sourceCommit": "15194d35f30dffe2f5dbed290ce22b9c98aec776",
-  "builtAt": "2026-12-02T23:23:41.470Z",
+  "sourceCommit": "24ba2d3d5c0261c70b5f656aef0a916ad2da12da",
+  "builtAt": "2026-12-03T12:38:01.426Z",
   "files": {
     "_chunks/efc70cc28cdc12e62d8a5ce85107016c3263461e3e85de5dc068eac8b286c0c7/0.bin": {
       "size": 20971520,
@@ -62,7 +62,7 @@
       "size": 12193920,
       "sha256": "c671c39ddfdd0f0e43288374daf6b63b57c8fd8071ae808bd2cbe0ecdbfe4f95"
     },
-    "index.html": {
+    "play.html": {
       "size": 5593,
       "sha256": "352979a911cb48663b9313b097a218fc1a11e0b71514adc3b1ecb4fe625518af"
     },
@@ -113,6 +113,18 @@
     "TemplateData/webmemd-icon.png": {
       "size": 1670,
       "sha256": "c56f5494640cedda273aad38d58e6ab9da625d5b3f4d875c0ff92c6192a569c2"
+    },
+    "index.html": {
+      "size": 1605,
+      "sha256": "639a54863297540a3be92810eebe4f8b594aaabfa68bab20336a174d0c684a4a"
+    },
+    "launcher.css": {
+      "size": 2374,
+      "sha256": "2198437c64f31d09a7e914ca1bfb330221b2252934e43b48f822bb810a2c12e0"
+    },
+    "launcher.js": {
+      "size": 932,
+      "sha256": "5642b9c82268f23cef3a00f05d18911ac3ef9162fa1db6b0308d049895703e9e"
     },
     "_headers": {
       "size": 64,
