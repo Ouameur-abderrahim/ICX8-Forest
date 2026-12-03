@@ -61,3 +61,28 @@ Références :
 - https://developers.cloudflare.com/workers/static-assets/binding/
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/building-distribution/deploying
+
+## Lien de test rapide depuis le Mac (sans hébergement)
+
+Pour partager le jeu tout de suite, sans déploiement : le Mac sert l'export brut
+et un tunnel public lui donne une adresse `https://…`. Aucun compte n'est nécessaire.
+
+```sh
+# Terminal 1 : servir l'export Unity (Build/WebGL/, produit par npm run web:build)
+cd Build/WebGL
+python3 -m http.server 8080 --bind 127.0.0.1
+
+# Terminal 2 : ouvrir le tunnel (brew install cloudflared)
+cloudflared tunnel --no-autoupdate --url http://localhost:8080
+```
+
+`cloudflared` affiche une adresse `https://<mots>.trycloudflare.com` à envoyer aux testeurs.
+
+- Le lien ne fonctionne que tant que le Mac reste allumé, sans veille, et que les deux
+  commandes tournent. Chaque relance du tunnel donne une nouvelle adresse.
+- Sur le Mac lui-même, l'adresse peut mettre quelques minutes à s'ouvrir (cache DNS local) ;
+  tester depuis un autre appareil, par exemple un téléphone en 4G.
+- Le lien est public, mais seul le dossier `Build/WebGL/` est exposé.
+- Éviter le tunnel gratuit `localhost.run` : il bride puis coupe le téléchargement
+  des 230 Mio du fichier de données.
+- Arrêter avec Ctrl+C dans les deux terminaux à la fin du test.
