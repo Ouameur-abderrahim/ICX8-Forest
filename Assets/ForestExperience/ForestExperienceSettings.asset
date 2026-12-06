@@ -23,6 +23,7 @@ MonoBehaviour:
   approachDistance: 2.5
   resumeDistance: 3
   stopDistance: 3.5
+  followDistance: 2
   crossroadWaitingDistance: 3
   stoppingDistance: 0.25
   lostPlayerDelay: 4

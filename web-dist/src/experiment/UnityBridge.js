@@ -2,6 +2,9 @@ import { UNITY } from '../config/environment.js';
 import { EVENTS } from '../utils/constants.js';
 import { parseDistance } from '../utils/validators.js';
 
+/** Erreurs du navigateur sans effet sur l'expérience (le jeu continue). */
+const BENIGN_ERROR = /pointer ?lock|fullscreen/i;
+
 /**
  * Pont entre la page web et le build Unity WebGL.
  *
@@ -73,7 +76,17 @@ export class UnityBridge {
     if (typeof window.createUnityInstance !== 'function') throw new Error('Chargeur Unity invalide.');
     this.#instance = await window.createUnityInstance(
       this.#canvas,
-      { ...this.#unity.config, showBanner: (message, type) => this.#bus.emit(EVENTS.unityWarning, { message, type }) },
+      {
+        ...this.#unity.config,
+        showBanner: (message, type) => this.#bus.emit(EVENTS.unityWarning, { message, type }),
+        // Refus de verrouillage du pointeur ou du plein écran (onglet en arrière-plan, clic trop tôt…) :
+        // sans gestionnaire, le chargeur Unity ouvre une alert() bloquante. Erreurs bénignes : on les journalise.
+        errorHandler: (message) => {
+          if (!BENIGN_ERROR.test(String(message))) return false;
+          console.warn('[Forest/Unity] Ignoré :', message);
+          return true;
+        }
+      },
       (progress) => this.#bus.emit(EVENTS.unityProgress, { progress })
     );
     this.#bus.emit(EVENTS.unityReady);

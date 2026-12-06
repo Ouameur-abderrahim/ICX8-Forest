@@ -331,8 +331,10 @@ namespace ICX8.Forest
             }
             // Brake only where the guide must stop; ordinary trail points are passed through smoothly.
             bool stopPoint = wp.type == GuideWaypointType.Crossroad || wp.type == GuideWaypointType.AttentionPoint || wp.type == GuideWaypointType.Exit;
-            // Trust zone: beyond resumeDistance (3 m) the guide slows down; beyond stopDistance (3.5 m) it stops (WaitingForPlayer above).
-            bool slow = wp.type == GuideWaypointType.SlowDown || State == ExperienceState.CrossroadApproach || distance > settings.resumeDistance;
+            // Guiding gap: beyond followDistance (2 m) the guide slows down so it stays in view, which also covers the
+            // trust-zone slowdown (3 m). Beyond stopDistance (3.5 m) it stops (WaitingForPlayer above).
+            bool slow = wp.type == GuideWaypointType.SlowDown || State == ExperienceState.CrossroadApproach ||
+                distance > Mathf.Min(settings.followDistance,settings.resumeDistance);
             robot.motion.Go(wp.transform.position,slow ? settings.slowSpeed : settings.normalSpeed,null,stopPoint);
         }
         void StartGuidance()

@@ -20,6 +20,8 @@ export const EXPERIMENT = deepFreeze({
   },
 
   robot: {
+    /** Écart de guidage : au-delà, le robot ralentit pour rester à environ 2 m devant, en vue (ExperienceSettings.followDistance). */
+    followMeters: 2,
     normalSpeed: 1.8,
     slowSpeed: 0.8
   },

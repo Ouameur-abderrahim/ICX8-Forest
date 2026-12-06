@@ -4,10 +4,10 @@
  * 1. Valide le paramètre `group` ; s'il est invalide, Unity n'est jamais chargé.
  * 2. Mémorise la condition dans sessionStorage et l'affiche.
  * 3. Charge le build Unity et lui transmet la condition (UnityBridge).
- * 4. Démarre le chronomètre au signal « expérience commencée » de Unity (ou au bouton).
+ * 4. Démarre le chronomètre automatiquement à l'entrée dans la forêt (signal de Unity), sans clic.
  * 5. À la sortie, fige les mesures, les enregistre et affiche le résumé de la visite.
  *
- * Pendant la visite, la seule commande visible est le bouton chronomètre.
+ * Pendant la visite : chronomètre (un clic l'arrête) et distance robot – visiteur.
  *
  * `&simulate=1` remplace Unity par un curseur de distance (démonstration et recette).
  */
@@ -34,6 +34,8 @@ import { parseGroupId } from './utils/validators.js';
 import { formatClock, formatDuration } from './utils/formatTime.js';
 
 const meters = (value) => `${value.toLocaleString('fr-FR')} m`;
+/** Sans liaison Unity, le chronomètre démarre seul après ce délai (le départ réel n'est pas détectable). */
+const BRIDGE_TIMEOUT_MS = 8000;
 
 const STATUS_VIEW = {
   [SESSION_STATES.idle]: ['Préparation', 'neutral', 'info'],
@@ -68,6 +70,24 @@ function mountStatusBar(group) {
   return statusBadge;
 }
 
+/**
+ * Distance robot – visiteur, mise à jour par Unity 4 fois par seconde quand le robot est visible.
+ * Vert jusqu'à l'écart de guidage (2 m), neutre dans la zone de confiance (3 m), orange au-delà.
+ */
+function mountDistanceBadge(bus) {
+  const badge = createStatusBadge({ label: 'Robot : —', iconName: 'ruler' });
+  badge.hidden = true;
+  $('#distance-badge-slot').replaceWith(badge);
+  const zone = new TrustZoneTracker();
+  bus.on(EVENTS.playerDistance, ({ distance }) => {
+    const { zone: current } = zone.update(distance);
+    const tone = current === ZONE.outside ? 'warning' : distance <= EXPERIMENT.robot.followMeters ? 'success' : 'neutral';
+    badge.update(`Robot à ${meters(Math.round(distance * 10) / 10)}`, tone, 'ruler');
+    badge.hidden = false;
+  });
+  return badge;
+}
+
 /** Chargement Unity : barre de progression accessible. */
 function showProgress(progress) {
   const percent = Math.round(progress * 100);
@@ -98,6 +118,7 @@ function init() {
   const bus = new EventBus();
   const session = new ExperimentSession({ groupId: group.id, sessionCode: results.nextSessionCode(), bus });
   const statusBadge = mountStatusBar(group);
+  mountDistanceBadge(bus);
   if (!results.persistent) showToast('Stockage local indisponible : exportez les résultats avant de fermer la page.', { tone: 'error', duration: 8000 });
 
   const simulate = getParam('simulate') === '1';
@@ -123,7 +144,7 @@ function wireSessionView({ bus, statusBadge }) {
 /** Événements de l'expérience, qu'ils viennent de Unity, du bouton chronomètre ou de la simulation. */
 function wireExperimentEvents({ bus, session, group, results, bridge }) {
   bus.on(EVENTS.experimentStarted, ({ source } = {}) => {
-    if (session.start()) showToast(source === 'unity' ? 'Départ détecté : chronomètre lancé.' : 'Chronomètre lancé.', { tone: 'success' });
+    if (session.start()) showToast(source === 'unity' ? 'Entrée dans la forêt : chronomètre lancé.' : 'Chronomètre lancé automatiquement.', { tone: 'success' });
   });
   bus.on(EVENTS.trustZoneExit, ({ count } = {}) => session.recordTrustZoneExit(count));
   bus.on(EVENTS.experimentCompleted, (payload = {}) => {
@@ -169,25 +190,20 @@ function showCompletion(result, group, manual) {
 }
 
 /**
- * Bouton chronomètre : seule commande pendant la visite.
- * Prêt → « Démarrer le chronomètre » ; en cours → temps écoulé, un clic arrête la visite ;
+ * Chronomètre : démarre seul à l'entrée dans la forêt (aucun clic).
+ * Avant → « Départ à l'entrée en forêt » (inactif) ; en cours → temps écoulé, un clic arrête la visite ;
  * terminé → temps final figé.
  */
 function mountChronometer({ bus, session, bridge }) {
-  const label = el('span', { text: 'Démarrer le chronomètre' });
+  const label = el('span', { text: 'Départ à l’entrée en forêt' });
   const time = el('span', { className: 'chrono__time', text: '00:00', hidden: true });
   const button = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', className: 'button button--secondary chrono' }, [icon('clock'), label, time]));
   $('#bar-actions').replaceChildren(button);
 
   button.addEventListener('click', async () => {
-    if (session.state === SESSION_STATES.ready) {
-      bridge?.startExperiment();
-      bus.emit(EVENTS.experimentStarted, { source: 'facilitator' });
-      return;
-    }
     if (session.state !== SESSION_STATES.running) return;
     // Avec la liaison Unity, la sortie est détectée automatiquement : un arrêt manuel est une interruption.
-    // Sans liaison (départ manuel, simulation), l'arrêt marque l'arrivée à la sortie.
+    // Sans liaison (simulation, build sans pont), l'arrêt marque l'arrivée à la sortie.
     const unityDetectsExit = Boolean(bridge?.bridgeReady);
     const confirmed = await confirmDialog({
       title: 'Arrêter le chronomètre ?',
@@ -208,9 +224,9 @@ function mountChronometer({ bus, session, bridge }) {
     const done = state === SESSION_STATES.completed;
     time.textContent = formatClock(session.elapsedMs);
     time.hidden = !(running || done);
-    label.textContent = running ? 'Arrêter' : done ? 'Temps' : 'Démarrer le chronomètre';
+    label.textContent = running ? 'Arrêter' : done ? 'Temps' : 'Départ à l’entrée en forêt';
     button.classList.toggle('is-running', running);
-    button.disabled = !(running || state === SESSION_STATES.ready);
+    button.disabled = !running;
   };
   bus.on(EVENTS.sessionStateChanged, ({ state }) => {
     clearInterval(ticker);
@@ -253,6 +269,10 @@ function loadUnity({ bus, session, bridge, group }) {
   bus.on(EVENTS.unityReady, () => {
     $('#loader').hidden = true;
     session.markReady();
+    // Build sans ExperimentBridge : l'entrée en forêt n'est pas signalée, le chronomètre démarre seul.
+    setTimeout(() => {
+      if (!bridge.bridgeReady) bus.emit(EVENTS.experimentStarted, { source: 'auto' });
+    }, BRIDGE_TIMEOUT_MS);
   });
 
   bridge.installJsApi();
@@ -268,12 +288,16 @@ function startSimulation({ bus, session }) {
   $('#stage').classList.add('stage--simulation');
   $('#simulation').hidden = false;
   const tracker = new TrustZoneTracker({ onExit: (count) => bus.emit(EVENTS.trustZoneExit, { count }) });
+  bus.on(EVENTS.sessionStateChanged, ({ state }) => {
+    if (state === SESSION_STATES.ready) bus.emit(EVENTS.experimentStarted, { source: 'auto' });
+  });
   const input = /** @type {HTMLInputElement} */ ($('#distance-input'));
   const robotStates = { [ZONE.inside]: 'Guiding', [ZONE.slowdown]: 'Guiding', [ZONE.outside]: 'Lost' };
 
   const update = () => {
     const distance = Number(input.value);
     $('#distance-output').textContent = meters(distance);
+    bus.emit(EVENTS.playerDistance, { distance });
     if (session.state !== SESSION_STATES.running) return;
     const { zone } = tracker.update(distance);
     $('#zone-output').textContent = ZONE_LABEL[zone];
