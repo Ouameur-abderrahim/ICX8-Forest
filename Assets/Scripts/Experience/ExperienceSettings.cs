@@ -37,9 +37,9 @@ namespace ICX8.Forest
         [Min(.1f)] public float normalSpeed = 1.8f, slowSpeed = .8f, orbitSpeed = 2.2f;
         [Min(.1f)] public float acceleration = 2, rotationSpeed = 100;
         [Tooltip("resumeDistance = trust-zone radius (≤: the robot moves on, above: it slows down). stopDistance: beyond it the user is outside the zone and the robot stops (hysteresis up to resumeDistance).")]
-        [Min(.1f)] public float approachDistance = 2.5f, resumeDistance = 3, stopDistance = 3.5f;
-        [Tooltip("Guiding gap: the robot walks at normal speed while the user is within this distance and slows down beyond it, so it stays about this far ahead and in view. Independent of the trust zone (resumeDistance / stopDistance).")]
-        [Min(.5f)] public float followDistance = 2;
+        [Min(.1f)] public float approachDistance = 2.5f, resumeDistance = 10, stopDistance = 10.5f;
+        [Tooltip("Maximum guiding gap: the robot slows down from 80 % of this distance and holds its position beyond it, so it never gets further ahead and stays in view. Independent of the trust zone (resumeDistance / stopDistance).")]
+        [Min(.5f)] public float followDistance = 5;
         [Min(.1f)] public float crossroadWaitingDistance = 3, stoppingDistance = .25f;
         [Min(.1f)] public float lostPlayerDelay = 4, attentionRepeatDelay = 5;
         [Min(.1f)] public float orbitRadius = 2, orbitDuration = 6, safetyRadius = 1.2f;

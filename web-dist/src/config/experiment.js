@@ -14,14 +14,14 @@ export const EXPERIMENT = deepFreeze({
 
   trustZone: {
     /** À cette distance ou moins, l'utilisateur est dans la zone : le robot avance. */
-    radiusMeters: 3,
+    radiusMeters: 10,
     /** Au-delà, l'utilisateur est sorti : le robot s'arrête. Entre les deux, il ralentit. */
-    stopMeters: 3.5
+    stopMeters: 10.5
   },
 
   robot: {
-    /** Écart de guidage : au-delà, le robot ralentit pour rester à environ 2 m devant, en vue (ExperienceSettings.followDistance). */
-    followMeters: 2,
+    /** Écart maximal de guidage : le robot ne s'éloigne jamais à plus de 5 m devant le visiteur (ExperienceSettings.followDistance). */
+    followMeters: 5,
     normalSpeed: 1.8,
     slowSpeed: 0.8
   },

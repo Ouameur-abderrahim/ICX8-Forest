@@ -6,13 +6,13 @@ export const ROBOT_COMMAND = Object.freeze({ advance: 'advance', slow: 'slow', s
 /**
  * Zone de confiance autour du robot, avec hystérésis.
  *
- * - distance ≤ 3 m           : intérieur, le robot avance ;
- * - 3 m < distance ≤ 3,5 m   : ralentissement (l'utilisateur est encore « intérieur ») ;
- * - distance > 3,5 m         : extérieur, le robot s'arrête, une sortie est comptée ;
- * - retour à ≤ 3 m           : intérieur de nouveau, le robot reprend.
+ * - distance ≤ 10 m          : intérieur, le robot avance ;
+ * - 10 m < distance ≤ 10,5 m : ralentissement (l'utilisateur est encore « intérieur ») ;
+ * - distance > 10,5 m        : extérieur, le robot s'arrête, une sortie est comptée ;
+ * - retour à ≤ 10 m          : intérieur de nouveau, le robot reprend.
  *
- * Une fois dehors, l'utilisateur doit revenir sous 3 m pour réarmer le compteur :
- * osciller autour de 3,5 m ne compte qu'une seule sortie.
+ * Une fois dehors, l'utilisateur doit revenir sous 10 m pour réarmer le compteur :
+ * osciller autour de 10,5 m ne compte qu'une seule sortie.
  * Le même algorithme est implémenté côté Unity (TrustZoneTracker.cs).
  */
 export class TrustZoneTracker {

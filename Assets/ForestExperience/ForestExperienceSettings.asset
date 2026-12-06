@@ -21,9 +21,9 @@ MonoBehaviour:
   acceleration: 2
   rotationSpeed: 100
   approachDistance: 2.5
-  resumeDistance: 3
-  stopDistance: 3.5
-  followDistance: 2
+  resumeDistance: 10
+  stopDistance: 10.5
+  followDistance: 5
   crossroadWaitingDistance: 3
   stoppingDistance: 0.25
   lostPlayerDelay: 4

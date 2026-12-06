@@ -70,18 +70,19 @@ La page envoie aussi `SetExperimentalGroup` dès que le pont est prêt (idempote
 - Couleurs réglables dans `ForestExperienceSettings.asset` : `signalWhite`, `signalGreen`, `signalOrange`, `signalRed`.
 - La lampe torche du robot (éclairage du chemin la nuit) reste identique dans les trois groupes.
 
-## Zone de confiance (3 m, hystérésis 3,5 m) et écart de guidage (2 m)
+## Zone de confiance (10 m, hystérésis 10,5 m) et écart maximal de guidage (5 m)
 
 | Distance robot ↔ participant | Comportement |
 |---|---|
-| ≤ 2 m (`followDistance`) | le robot avance à vitesse normale |
-| 2 m < d ≤ 3,5 m | le robot ralentit (`slowSpeed`) pour rester à environ 2 m devant, en vue (dans la zone jusqu'à 3 m) |
-| > 3,5 m (`stopDistance`) | le robot s'arrête (`WaitingForPlayer`) ; **une sortie est comptée** |
-| retour ≤ 3 m | le robot reprend (dès que le participant se remet en marche) |
+| ≤ 4 m | le robot avance à vitesse normale |
+| 4 m < d ≤ 5 m (`followDistance`) | le robot ralentit (`slowSpeed`) |
+| 5 m < d ≤ 10,5 m | le robot s'immobilise face au participant : il ne dépasse jamais 5 m d'avance et reste en vue |
+| > 10,5 m (`stopDistance`) | hors zone de confiance : le robot attend (`WaitingForPlayer`) ; **une sortie est comptée** |
+| retour ≤ 10 m (`resumeDistance`) | le compteur est réarmé ; le robot reprend dès que le participant revient à moins de 5 m |
 
 Une sortie n'est comptée qu'au passage intérieur → extérieur, et seulement pendant la visite
 guidée (après la rencontre avec le robot, avant la sortie). Rester dehors ou osciller autour
-de 3,5 m ne compte qu'une sortie : il faut repasser sous 3 m pour réarmer le compteur.
+de 10,5 m ne compte qu'une sortie : il faut repasser sous 10 m pour réarmer le compteur.
 
 ## Chronologie
 

@@ -72,7 +72,7 @@ function mountStatusBar(group) {
 
 /**
  * Distance robot – visiteur, mise à jour par Unity 4 fois par seconde quand le robot est visible.
- * Vert jusqu'à l'écart de guidage (2 m), neutre dans la zone de confiance (3 m), orange au-delà.
+ * Vert jusqu'à l'écart maximal de guidage (5 m), neutre dans la zone de confiance (10 m), orange hors zone.
  */
 function mountDistanceBadge(bus) {
   const badge = createStatusBadge({ label: 'Robot : —', iconName: 'ruler' });

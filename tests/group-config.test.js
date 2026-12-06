@@ -55,7 +55,8 @@ test('chaque signal allumé a un libellé textuel (la couleur n’est jamais seu
 test('les groupes ne contiennent aucun paramètre de comportement du robot', () => {
   const lightOnlyKeys = ['id', 'label', 'title', 'lightMode', 'description', 'cardDescription', 'robotLightEnabled', 'allowedColors', 'signals'];
   for (const id of GROUP_IDS) assert.deepEqual(Object.keys(GROUPS[id]).sort(), [...lightOnlyKeys].sort());
-  assert.deepEqual(EXPERIMENT.trustZone, { radiusMeters: 3, stopMeters: 3.5 });
+  assert.deepEqual(EXPERIMENT.trustZone, { radiusMeters: 10, stopMeters: 10.5 });
+  assert.equal(EXPERIMENT.robot.followMeters, 5);
 });
 
 test('la configuration est immuable', () => {
