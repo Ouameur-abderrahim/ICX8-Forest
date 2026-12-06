@@ -35,6 +35,11 @@ namespace ICX8.Forest
         float lostTime, nextGlance, glanceUntil, bypassUntil;
         Vector3 bypassTarget;
         bool started, guidanceStarted, waitingAtExit, exitTriggered;
+        float duskStartedAt = -1, appliedDusk = -1;
+        /// <summary>Trust zone (resumeDistance / stopDistance), counted only during the guided visit.</summary>
+        public TrustZoneTracker TrustZone { get; private set; }
+        /// <summary>Raised once per inside → outside transition, with the cumulative exit count.</summary>
+        public event System.Action<int> TrustZoneExited;
         readonly List<Vector3[]> navigationCorridor=new List<Vector3[]>();
 
         void Start()
@@ -44,6 +49,7 @@ namespace ICX8.Forest
             { Debug.LogError("[Forest] Configuration: " + ValidationMessage,this); enabled = false; return; }
             environmentDirector.Initialize(); robot.Show(false); path.Begin(robot.transform.position);
             BuildNavigationCorridor();
+            TrustZone = new TrustZoneTracker(settings.resumeDistance,settings.stopDistance);
             fader = ScreenFader.Create(player.headCamera,settings.fadeColor);
             var steps = player.origin.gameObject.AddComponent<VisitorFootsteps>(); steps.experience = this;
             started = true; events.OnExperienceStarted.Invoke();
@@ -93,7 +99,8 @@ namespace ICX8.Forest
                 case ExperienceState.FreeExploration:
                     TrackMuseum();
                     bool museumDone = MuseumVisited && museumLeftAt >= 0 && StateTime-museumLeftAt >= settings.museumLeaveDelay;
-                    if (StateTime >= settings.ExplorationSeconds || museumDone) Enter(ExperienceState.DuskTransition);
+                    if (StateTime >= settings.ExplorationSeconds || museumDone)
+                        Enter(settings.robotArrivesBeforeDusk ? ExperienceState.RobotApproach : ExperienceState.DuskTransition);
                     break;
                 case ExperienceState.ReturnToReality:
                     if (TickFade(ReturnAtBlack)) Enter(ExperienceState.ExperienceCompleted);
@@ -161,6 +168,9 @@ namespace ICX8.Forest
                         Enter(UsesEntryRoom ? ExperienceState.ReturnToReality : ExperienceState.ExperienceCompleted);
                     break;
             }
+            UpdateTrustZone(d);
+            UpdateDusk();
+            robot.lightController.Signal = CurrentSignal();
         }
         /// <summary>Fade to black, run <paramref name="atBlack"/> once fully black, fade back in. Returns true when finished.</summary>
         bool TickFade(System.Action atBlack)
@@ -321,7 +331,9 @@ namespace ICX8.Forest
             }
             // Brake only where the guide must stop; ordinary trail points are passed through smoothly.
             bool stopPoint = wp.type == GuideWaypointType.Crossroad || wp.type == GuideWaypointType.AttentionPoint || wp.type == GuideWaypointType.Exit;
-            robot.motion.Go(wp.transform.position,wp.type == GuideWaypointType.SlowDown || State == ExperienceState.CrossroadApproach ? settings.slowSpeed : settings.normalSpeed,null,stopPoint);
+            // Trust zone: beyond resumeDistance (3 m) the guide slows down; beyond stopDistance (3.5 m) it stops (WaitingForPlayer above).
+            bool slow = wp.type == GuideWaypointType.SlowDown || State == ExperienceState.CrossroadApproach || distance > settings.resumeDistance;
+            robot.motion.Go(wp.transform.position,slow ? settings.slowSpeed : settings.normalSpeed,null,stopPoint);
         }
         void StartGuidance()
         {
@@ -344,6 +356,51 @@ namespace ICX8.Forest
             exitTriggered = true;
             Enter(ExperienceState.ExitReached);
         }
+        /// <summary>Facilitator start (web page): leaves the entry room as if the user crossed the door.</summary>
+        public void BeginVisit()
+        {
+            if (started && State == ExperienceState.Lobby) Enter(ExperienceState.EnteringForest);
+        }
+        bool GuidedVisit => guidanceStarted && !exitTriggered && !Completed &&
+            (State == ExperienceState.WaitingForPlayer || State == ExperienceState.GuidingPlayer || State == ExperienceState.GuidingToExit ||
+             State == ExperienceState.CrossroadApproach || State == ExperienceState.CrossroadWaiting || State == ExperienceState.PlayerLost);
+        /// <summary>Counts trust-zone exits (inside → outside only), identically in every group.</summary>
+        void UpdateTrustZone(float d)
+        {
+            if (!GuidedVisit) return;
+            TrustZone.Update(d,out bool exited);
+            if (!exited) return;
+            if (settings.debugMode) Debug.Log("[Forest/Experience] Trust zone exit #"+TrustZone.ExitCount,this);
+            TrustZoneExited?.Invoke(TrustZone.ExitCount);
+        }
+        /// <summary>Starts nightfall once (dusk transition, or robot arrival when robotArrivesBeforeDusk).</summary>
+        void BeginDusk()
+        {
+            if (duskStartedAt >= 0) return;
+            duskStartedAt = Time.time; events.OnDuskStarted.Invoke();
+        }
+        /// <summary>Night keeps falling while the robot approaches and guides (robotArrivesBeforeDusk).</summary>
+        void UpdateDusk()
+        {
+            if (duskStartedAt < 0 || State == ExperienceState.DuskTransition || State < ExperienceState.RobotApproach || State >= ExperienceState.ExitReached) return;
+            float dusk = Mathf.Clamp01((Time.time-duskStartedAt)/settings.duskDuration);
+            if (Mathf.Approximately(dusk,appliedDusk)) return;
+            appliedDusk = dusk; environmentDirector.Apply(dusk); robot.lightController.Dusk = dusk;
+        }
+        /// <summary>Semantic light signal; RobotLightController renders it according to the experimental group.</summary>
+        RobotSignal CurrentSignal()
+        {
+            if (GuidedVisit && TrustZone.IsOutside) return RobotSignal.Outside;
+            switch (State)
+            {
+                case ExperienceState.RobotApproach: case ExperienceState.RobotOrbit: case ExperienceState.GuidingPlayer:
+                case ExperienceState.GuidingToExit: case ExperienceState.CrossroadApproach: return RobotSignal.Guiding;
+                case ExperienceState.RobotAttention: case ExperienceState.WaitingForPlayer: case ExperienceState.CrossroadWaiting: return RobotSignal.Waiting;
+                case ExperienceState.PlayerLost: return RobotSignal.Outside;
+                case ExperienceState.ExitReached: case ExperienceState.ExperienceCompleted: return RobotSignal.Success;
+                default: return RobotSignal.Off;
+            }
+        }
         void Enter(ExperienceState state)
         {
             if (Completed) return;
@@ -358,8 +415,9 @@ namespace ICX8.Forest
                     museumLeftAt = -1; events.OnExplorationStarted.Invoke();
                     if (UsesEntryRoom) ExperienceCompletionMessage.Show(player,settings,settings.visitStartMessage,settings.visitStartMessageDuration);
                     break;
-                case ExperienceState.DuskTransition: events.OnDuskStarted.Invoke(); break;
+                case ExperienceState.DuskTransition: BeginDusk(); break;
                 case ExperienceState.RobotApproach:
+                    BeginDusk(); // no-op when the dusk transition already ran
                     // Appear in front of the user when reachable, then walk toward them.
                     if (!robot.SpawnNear(player.GroundPosition,player.Forward,settings.robotSpawnDistance) && settings.debugMode)
                         Debug.LogWarning("[Forest/Robot] No reachable spawn near the user; robot starts from its scene position.",this);
@@ -375,6 +433,7 @@ namespace ICX8.Forest
                 case ExperienceState.ExitReached: robot.Success(); events.OnExitReached.Invoke(); break;
                 case ExperienceState.ExperienceCompleted:
                     robot.motion.Stop(true); robot.lightController.Color = settings.successColor;
+                    robot.lightController.Signal = RobotSignal.Success;
                     Completed = true; ExperienceCompletionMessage.Show(player,settings);
                     events.OnExperienceCompleted.Invoke(); break;
             }
@@ -387,8 +446,8 @@ namespace ICX8.Forest
                 case ExperienceState.Lobby: Enter(ExperienceState.EnteringForest); break;
                 case ExperienceState.EnteringForest:
                 case ExperienceState.ReturnToReality: break; // automatic fades
-                case ExperienceState.FreeExploration: Enter(ExperienceState.DuskTransition); break;
-                case ExperienceState.DuskTransition: environmentDirector.Apply(1); robot.lightController.Dusk=1; Enter(ExperienceState.RobotApproach); break;
+                case ExperienceState.FreeExploration: Enter(settings.robotArrivesBeforeDusk ? ExperienceState.RobotApproach : ExperienceState.DuskTransition); break;
+                case ExperienceState.DuskTransition: duskStartedAt=Time.time-settings.duskDuration; environmentDirector.Apply(1); robot.lightController.Dusk=1; Enter(ExperienceState.RobotApproach); break;
                 case ExperienceState.RobotApproach: Enter(ExperienceState.RobotAttention); break;
                 case ExperienceState.RobotAttention: Enter(ExperienceState.RobotOrbit); break;
                 case ExperienceState.RobotOrbit: Enter(ExperienceState.WaitingForPlayer); break;

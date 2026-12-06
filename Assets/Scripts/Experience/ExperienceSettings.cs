@@ -8,7 +8,7 @@ namespace ICX8.Forest
     public sealed class ExperienceSettings : ScriptableObject
     {
         [Header("Timeline (seconds)")]
-        [Min(0)] public float explorationDuration = 30;
+        [Min(0)] public float explorationDuration = 10;
         [Min(1)] public float duskDuration = 30;
         [Min(0)] public float completionDuration = 3;
         [Header("Entry room / transitions")]
@@ -36,7 +36,8 @@ namespace ICX8.Forest
         [Header("Robot / metres and seconds")]
         [Min(.1f)] public float normalSpeed = 1.8f, slowSpeed = .8f, orbitSpeed = 2.2f;
         [Min(.1f)] public float acceleration = 2, rotationSpeed = 100;
-        [Min(.1f)] public float approachDistance = 2.5f, resumeDistance = 3, stopDistance = 5;
+        [Tooltip("resumeDistance = trust-zone radius (≤: the robot moves on, above: it slows down). stopDistance: beyond it the user is outside the zone and the robot stops (hysteresis up to resumeDistance).")]
+        [Min(.1f)] public float approachDistance = 2.5f, resumeDistance = 3, stopDistance = 3.5f;
         [Min(.1f)] public float crossroadWaitingDistance = 3, stoppingDistance = .25f;
         [Min(.1f)] public float lostPlayerDelay = 4, attentionRepeatDelay = 5;
         [Min(.1f)] public float orbitRadius = 2, orbitDuration = 6, safetyRadius = 1.2f;
@@ -84,6 +85,13 @@ namespace ICX8.Forest
         public AnimationCurve dayVolumeCurve = AnimationCurve.Linear(0,1,1,.1f);
         public AnimationCurve nightVolumeCurve = AnimationCurve.EaseInOut(0,0,1,1);
         public AnimationCurve robotLightCurve = AnimationCurve.EaseInOut(0,.6f,1,1.5f);
+        [Header("Experimental groups (only the robot signalling light differs)")]
+        [Tooltip("Group used when the web page provides none (Editor, play.html). The page sets it with ?group=G1|G2|G3.")]
+        public ExperimentalGroup defaultGroup = ExperimentalGroup.G3;
+        [Tooltip("G2: the only colour. G3: green while guiding, orange while waiting, red outside the trust zone.")]
+        public Color signalWhite = Color.white, signalGreen = new Color(.2f,1,.45f), signalOrange = new Color(1,.55f,.08f), signalRed = new Color(1,.08f,.05f);
+        [Tooltip("On: the robot appears as soon as the free visit ends, while dusk falls (it reaches the user before night). Off: after the full dusk transition.")]
+        public bool robotArrivesBeforeDusk = true;
         [Header("Robot light")]
         public Color normalColor = new Color(.3f,.75f,1), alertColor = new Color(1,.45f,.08f), successColor = new Color(.2f,1,.4f);
         [Header("Wrong direction alarm")]

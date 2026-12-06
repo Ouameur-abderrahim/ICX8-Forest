@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3f94fcce508b49c0aad002969debf5f, type: 3}
   m_Name: ForestExperienceSettings
   m_EditorClassIdentifier: Assembly-CSharp::ICX8.Forest.ExperienceSettings
-  explorationDuration: 30
+  explorationDuration: 10
   duskDuration: 30
   completionDuration: 3
   normalSpeed: 1.8
@@ -22,7 +22,7 @@ MonoBehaviour:
   rotationSpeed: 100
   approachDistance: 2.5
   resumeDistance: 3
-  stopDistance: 5
+  stopDistance: 3.5
   crossroadWaitingDistance: 3
   stoppingDistance: 0.25
   lostPlayerDelay: 4
