@@ -71,8 +71,8 @@
       "sha256": "4a4a6e9a15b80e913752fc3b806104dc676b1f1a2de315c6ab4a955000c61767"
     },
     "experience.html": {
-      "size": 5214,
-      "sha256": "16c00b2687284b558a5c3445518beea180cd2920cdc6448034fd45cd2bf4cbab"
+      "size": 5163,
+      "sha256": "9ea4f8a15430604b3e25223c33f56d0f145197af7fdd9f496951e28c438fda3f"
     },
     "index.html": {
       "size": 3099,
@@ -147,8 +147,8 @@
       "sha256": "4f626413061076794ad217bf9271ec92dfc4a062f707ab7c0ec884d409ba5537"
     },
     "src/experience.js": {
-      "size": 14454,
-      "sha256": "ad4dd2200ab8cd072f445f0017a32cbd6699d154cd90b97c619b52fbccb598cb"
+      "size": 13087,
+      "sha256": "9dea47b7a999c7eee7624d8b5a4acd3796836cb2273c64e312685eecd99e747e"
     },
     "src/experiment/ExperimentSession.js": {
       "size": 5020,
@@ -211,8 +211,8 @@
       "sha256": "dd98f104a0c7d553ea277867aa09fc2d7cd5260f74081a44b530013beba863ac"
     },
     "styles/experience.css": {
-      "size": 4152,
-      "sha256": "801e04e9d51f83275aa5a0caca29367f06ed0eef5bdd741126ecfd73c55dc5e0"
+      "size": 3706,
+      "sha256": "7e2f790a93704cccce993242a2ae0f927d6c2204866d2579433f3451f8628f8b"
     },
     "styles/global.css": {
       "size": 1934,
@@ -283,5 +283,5 @@
       "sha256": "c56f5494640cedda273aad38d58e6ab9da625d5b3f4d875c0ff92c6192a569c2"
     }
   },
-  "siteSyncedAt": "2026-12-06T15:54:43.038Z"
+  "siteSyncedAt": "2026-12-06T18:26:56.139Z"
 }

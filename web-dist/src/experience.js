@@ -4,20 +4,22 @@
  * 1. Valide le paramètre `group` ; s'il est invalide, Unity n'est jamais chargé.
  * 2. Mémorise la condition dans sessionStorage et l'affiche.
  * 3. Charge le build Unity et lui transmet la condition (UnityBridge).
- * 4. Démarre le chronomètre au signal « expérience commencée » de Unity.
- * 5. À la sortie, fige les mesures, les enregistre et ouvre l'écran de résultats.
+ * 4. Démarre le chronomètre au signal « expérience commencée » de Unity (ou au bouton).
+ * 5. À la sortie, fige les mesures, les enregistre et affiche le résumé de la visite.
+ *
+ * Pendant la visite, la seule commande visible est le bouton chronomètre.
  *
  * `&simulate=1` remplace Unity par un curseur de distance (démonstration et recette).
  */
 import { EXPERIMENT } from './config/experiment.js';
-import { getGroup, signalForRobotState } from './config/groups.js';
+import { getGroup } from './config/groups.js';
 import { UNITY } from './config/environment.js';
-import { createButton } from './components/Button.js';
 import { createMetricCard } from './components/MetricCard.js';
 import { confirmDialog } from './components/Modal.js';
 import { createStatusBadge } from './components/StatusBadge.js';
 import { showToast } from './components/Toast.js';
 import { LIGHT_MODE_ICON } from './components/icons.js';
+import { icon } from './components/icons.js';
 import { EventBus } from './core/EventBus.js';
 import { getParam, navigate, resultsUrl } from './core/Router.js';
 import { StorageService } from './core/StorageService.js';
@@ -26,14 +28,12 @@ import { ResultsManager } from './experiment/ResultsManager.js';
 import { TrustZoneTracker, ZONE } from './experiment/TrustZoneTracker.js';
 import { UnityBridge } from './experiment/UnityBridge.js';
 import { isMobileDevice, supportsWebGL2 } from './utils/browserSupport.js';
-import { EVENTS, ROBOT_SIGNAL, SESSION_STATES, STORAGE_KEYS } from './utils/constants.js';
-import { $ } from './utils/dom.js';
+import { EVENTS, SESSION_STATES, STORAGE_KEYS } from './utils/constants.js';
+import { $, el } from './utils/dom.js';
 import { parseGroupId } from './utils/validators.js';
-import { formatClock } from './utils/formatTime.js';
+import { formatClock, formatDuration } from './utils/formatTime.js';
 
-const REDIRECT_DELAY_MS = 6000;
 const meters = (value) => `${value.toLocaleString('fr-FR')} m`;
-const BRIDGE_TIMEOUT_MS = 8000;
 
 const STATUS_VIEW = {
   [SESSION_STATES.idle]: ['Préparation', 'neutral', 'info'],
@@ -43,8 +43,6 @@ const STATUS_VIEW = {
   [SESSION_STATES.completed]: ['Terminée', 'success', 'check'],
   [SESSION_STATES.error]: ['Erreur', 'danger', 'alert']
 };
-
-const ZONE_SHORT = { [ZONE.inside]: 'dans la zone', [ZONE.slowdown]: 'ralentit', [ZONE.outside]: 'hors zone' };
 
 const ZONE_LABEL = {
   [ZONE.inside]: 'Dans la zone : le robot avance',
@@ -68,20 +66,6 @@ function mountStatusBar(group) {
   $('#group-badge-slot').replaceWith(groupBadge);
   $('#status-badge-slot').replaceWith(statusBadge);
   return statusBadge;
-}
-
-/** Cartes de mesures du panneau facilitateur. */
-function mountMetrics(group) {
-  const metrics = {
-    session: createMetricCard({ label: 'Session', value: '—', iconName: 'info' }),
-    time: createMetricCard({ label: 'Temps', value: '00:00', iconName: 'clock' }),
-    exits: createMetricCard({ label: 'Sorties de zone', value: '0', iconName: 'exit', hint: `Rayon ${meters(EXPERIMENT.trustZone.radiusMeters)}, arrêt au-delà de ${meters(EXPERIMENT.trustZone.stopMeters)}` }),
-    signal: createMetricCard({ label: 'Signal du robot', value: group.robotLightEnabled ? 'En attente' : 'Lumière désactivée', iconName: LIGHT_MODE_ICON[group.lightMode] }),
-    distance: createMetricCard({ label: 'Distance au robot', value: '—', iconName: 'exit' }),
-    bridge: createMetricCard({ label: 'Liaison Unity', value: '—', iconName: 'info' })
-  };
-  $('#metrics').replaceChildren(...Object.values(metrics));
-  return metrics;
 }
 
 /** Chargement Unity : barre de progression accessible. */
@@ -109,67 +93,46 @@ function init() {
   new StorageService(globalThis.sessionStorage).set(STORAGE_KEYS.activeGroup, group.id);
   document.title = `${group.id} — Expérience — Forest Guide XR`;
   $('#stage').hidden = false;
-  $('#facilitator').hidden = false;
 
   const results = new ResultsManager(new StorageService(globalThis.localStorage));
   const bus = new EventBus();
   const session = new ExperimentSession({ groupId: group.id, sessionCode: results.nextSessionCode(), bus });
   const statusBadge = mountStatusBar(group);
-  const metrics = mountMetrics(group);
-  metrics.session.setValue(session.toResult().sessionCode);
   if (!results.persistent) showToast('Stockage local indisponible : exportez les résultats avant de fermer la page.', { tone: 'error', duration: 8000 });
 
   const simulate = getParam('simulate') === '1';
   const bridge = simulate ? null : new UnityBridge({ canvas: $('#unity-canvas'), bus, groupId: group.id, results });
 
-  wireSessionView({ bus, session, statusBadge, metrics });
-  wireExperimentEvents({ bus, session, group, metrics, results, bridge });
-  mountActions({ bus, session, bridge });
+  wireSessionView({ bus, statusBadge });
+  wireExperimentEvents({ bus, session, group, results, bridge });
+  mountChronometer({ bus, session, bridge });
   guardNavigation(session);
 
-  if (simulate) startSimulation({ bus, session, metrics });
-  else loadUnity({ bus, session, bridge, group, metrics });
+  if (simulate) startSimulation({ bus, session });
+  else loadUnity({ bus, session, bridge, group });
 }
 
-/** Met à jour l'état visible et le chronomètre à chaque changement de session. */
-function wireSessionView({ bus, session, statusBadge, metrics }) {
-  let ticker = 0;
+/** Met à jour le badge d'état à chaque changement de session. */
+function wireSessionView({ bus, statusBadge }) {
   bus.on(EVENTS.sessionStateChanged, ({ state }) => {
     statusBadge.update(...STATUS_VIEW[state]);
     document.body.dataset.sessionState = state;
-    clearInterval(ticker);
-    if (state === SESSION_STATES.running) ticker = setInterval(() => metrics.time.setValue(formatClock(session.elapsedMs)), 250);
-    metrics.time.setValue(formatClock(session.elapsedMs));
   });
-  bus.on(EVENTS.sessionUpdated, (data) => metrics.exits.setValue(String(data.trustZoneExitCount)));
 }
 
-/** Événements de l'expérience, qu'ils viennent de Unity, du facilitateur ou de la simulation. */
-function wireExperimentEvents({ bus, session, group, metrics, results, bridge }) {
+/** Événements de l'expérience, qu'ils viennent de Unity, du bouton chronomètre ou de la simulation. */
+function wireExperimentEvents({ bus, session, group, results, bridge }) {
   bus.on(EVENTS.experimentStarted, ({ source } = {}) => {
-    if (session.start()) showToast(source === 'unity' ? 'Départ détecté : chronomètre lancé.' : 'Chronomètre lancé manuellement.', { tone: 'success' });
+    if (session.start()) showToast(source === 'unity' ? 'Départ détecté : chronomètre lancé.' : 'Chronomètre lancé.', { tone: 'success' });
   });
   bus.on(EVENTS.trustZoneExit, ({ count } = {}) => session.recordTrustZoneExit(count));
-  // Même règle que ForestExperienceManager.CurrentSignal : hors zone de confiance → signal « outside ».
-  // Comme Unity, la règle « hors zone » ne s'applique qu'une fois la visite guidée commencée.
-  let robotState = 'Hidden';
-  let outside = false;
-  let guidanceStarted = false;
-  const showSignal = () => metrics.signal.setValue(!group.robotLightEnabled ? 'Lumière désactivée'
-    : outside && guidanceStarted && !['Hidden', 'Success'].includes(robotState) ? group.signals[ROBOT_SIGNAL.outside].label
-    : signalForRobotState(group.id, robotState).label);
-  bus.on(EVENTS.robotStateChanged, ({ state }) => {
-    robotState = state;
-    guidanceStarted ||= state === 'Guiding';
-    showSignal();
-  });
-  bus.on(EVENTS.trustZoneChanged, ({ isOutside }) => { outside = isOutside; showSignal(); });
   bus.on(EVENTS.experimentCompleted, (payload = {}) => {
     const result = session.complete({ exitFound: payload.exitFound !== false });
     if (!result) return;
+    bridge?.endExperiment();
     if (bridge) bridge.saveResults(result);
     else results.save(result);
-    showCompletion(result);
+    showCompletion(result, group, payload.manual === true);
   });
   bus.on(EVENTS.unityWarning, ({ message, type }) => {
     if (type === 'error') session.fail(String(message));
@@ -177,42 +140,84 @@ function wireExperimentEvents({ bus, session, group, metrics, results, bridge })
   bus.on(EVENTS.unityError, ({ message }) => showLoadError(message));
 }
 
-/** Écran de fin puis redirection vers l'écran de résultats persistant. */
-function showCompletion(result) {
-  const url = resultsUrl(result.sessionId);
-  $('#completion-link').href = url;
-  $('#completion-title').textContent = result.completed ? 'Expérience terminée' : 'Expérience interrompue';
+/** Résumé des indicateurs de la visite (KPI), affiché à la fin sur le rendu figé. */
+function showCompletion(result, group, manual) {
+  $('#completion-link').href = resultsUrl(result.sessionId);
+  $('#completion-title').textContent = result.completed ? 'Visite terminée' : 'Visite interrompue';
+  $('#completion-subtitle').textContent = `${group.label} — ${group.title} · session ${result.sessionCode}`;
+  const exits = result.trustZoneExitCount;
+  const kpis = [
+    createMetricCard({ label: 'Durée de la visite', value: formatDuration(result.totalDurationSeconds), iconName: 'clock' }),
+    createMetricCard({
+      label: 'Sorties de la zone de confiance',
+      value: String(exits),
+      hint: `Au-delà de ${meters(EXPERIMENT.trustZone.stopMeters)} du robot`,
+      iconName: 'exit'
+    }),
+    createMetricCard({
+      label: 'Sortie de la forêt',
+      value: result.completed ? 'Trouvée' : 'Non trouvée',
+      hint: manual ? 'Chronomètre arrêté manuellement' : undefined,
+      iconName: result.completed ? 'check' : 'alert'
+    }),
+    createMetricCard({ label: 'Lumière du robot', value: group.title, iconName: LIGHT_MODE_ICON[group.lightMode] })
+  ];
+  $('#completion-kpis').replaceChildren(...kpis);
+  $('#simulation').hidden = true;
   $('#completion').hidden = false;
-  $('#completion-link').focus();
-  setTimeout(() => navigate(url, { replace: true }), REDIRECT_DELAY_MS);
+  $('#completion-title').focus();
 }
 
-/** Commandes du facilitateur (barre supérieure et panneau). */
-function mountActions({ bus, session, bridge }) {
-  const start = createButton({ label: 'Démarrer le chronomètre', variant: 'secondary', iconName: 'play', onClick: () => {
-    bridge?.startExperiment();
-    bus.emit(EVENTS.experimentStarted, { source: 'facilitator' });
-  } });
-  const finish = createButton({ label: 'Sortie atteinte', variant: 'primary', iconName: 'check', onClick: () => {
-    bridge?.endExperiment();
-    bus.emit(EVENTS.experimentCompleted, { exitFound: true });
-  } });
-  const abort = createButton({ label: 'Interrompre', variant: 'danger', iconName: 'alert', onClick: async () => {
-    const confirmed = await confirmDialog({ title: 'Interrompre la session ?', message: 'La session sera enregistrée comme non terminée (sortie non trouvée).', confirmLabel: 'Interrompre' });
-    if (confirmed) bus.emit(EVENTS.experimentCompleted, { exitFound: false });
-  } });
-  $('#facilitator-actions').replaceChildren(start, finish, abort);
+/**
+ * Bouton chronomètre : seule commande pendant la visite.
+ * Prêt → « Démarrer le chronomètre » ; en cours → temps écoulé, un clic arrête la visite ;
+ * terminé → temps final figé.
+ */
+function mountChronometer({ bus, session, bridge }) {
+  const label = el('span', { text: 'Démarrer le chronomètre' });
+  const time = el('span', { className: 'chrono__time', text: '00:00', hidden: true });
+  const button = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', className: 'button button--secondary chrono' }, [icon('clock'), label, time]));
+  $('#bar-actions').replaceChildren(button);
 
-  const sync = () => {
-    start.disabled = session.state !== SESSION_STATES.ready;
-    finish.disabled = abort.disabled = session.state !== SESSION_STATES.running;
+  button.addEventListener('click', async () => {
+    if (session.state === SESSION_STATES.ready) {
+      bridge?.startExperiment();
+      bus.emit(EVENTS.experimentStarted, { source: 'facilitator' });
+      return;
+    }
+    if (session.state !== SESSION_STATES.running) return;
+    // Avec la liaison Unity, la sortie est détectée automatiquement : un arrêt manuel est une interruption.
+    // Sans liaison (départ manuel, simulation), l'arrêt marque l'arrivée à la sortie.
+    const unityDetectsExit = Boolean(bridge?.bridgeReady);
+    const confirmed = await confirmDialog({
+      title: 'Arrêter le chronomètre ?',
+      message: unityDetectsExit
+        ? 'La sortie sera détectée automatiquement. Arrêter maintenant enregistre la visite comme interrompue (sortie non trouvée).'
+        : 'La visite sera enregistrée comme terminée, sortie atteinte.',
+      confirmLabel: 'Arrêter'
+    });
+    if (confirmed && session.state === SESSION_STATES.running) {
+      bus.emit(EVENTS.experimentCompleted, { exitFound: !unityDetectsExit, manual: true });
+    }
+  });
+
+  let ticker = 0;
+  const render = () => {
+    const { state } = session;
+    const running = state === SESSION_STATES.running;
+    const done = state === SESSION_STATES.completed;
+    time.textContent = formatClock(session.elapsedMs);
+    time.hidden = !(running || done);
+    label.textContent = running ? 'Arrêter' : done ? 'Temps' : 'Démarrer le chronomètre';
+    button.classList.toggle('is-running', running);
+    button.disabled = !(running || state === SESSION_STATES.ready);
   };
-  bus.on(EVENTS.sessionStateChanged, sync);
-  sync();
-
-  if (bridge) {
-    $('#bar-actions').append(createButton({ label: 'Plein écran', variant: 'ghost', iconName: 'expand', onClick: () => bridge.setFullscreen() }));
-  }
+  bus.on(EVENTS.sessionStateChanged, ({ state }) => {
+    clearInterval(ticker);
+    if (state === SESSION_STATES.running) ticker = setInterval(render, 250);
+    render();
+  });
+  render();
 }
 
 /** Empêche de quitter une session en cours par erreur. */
@@ -232,7 +237,7 @@ function guardNavigation(session) {
 }
 
 /** Charge Unity et suit la liaison avec ExperimentBridge.cs. */
-function loadUnity({ bus, session, bridge, group, metrics }) {
+function loadUnity({ bus, session, bridge, group }) {
   if (!supportsWebGL2()) {
     session.fail('WebGL 2 indisponible.');
     return showLoadError('Ce navigateur ne prend pas en charge WebGL 2. Ouvrez la page dans Chrome, Edge, Firefox ou Safari récent.');
@@ -245,21 +250,9 @@ function loadUnity({ bus, session, bridge, group, metrics }) {
   $('#retry-button').addEventListener('click', () => window.location.reload());
 
   bus.on(EVENTS.unityProgress, ({ progress }) => showProgress(progress));
-  bus.on(EVENTS.bridgeReady, () => metrics.bridge.setValue('Connectée'));
-  // Affichage seulement : les sorties sont comptées par Unity (TrustZoneTracker.cs), même algorithme.
-  const zoneView = new TrustZoneTracker();
-  bus.on(EVENTS.playerDistance, ({ distance }) => {
-    const { zone } = zoneView.update(distance);
-    bus.emit(EVENTS.trustZoneChanged, { isOutside: zoneView.isOutside });
-    metrics.distance.setValue(`${meters(Math.round(distance * 10) / 10)} · ${ZONE_SHORT[zone]}`);
-  });
   bus.on(EVENTS.unityReady, () => {
     $('#loader').hidden = true;
     session.markReady();
-    metrics.bridge.setValue(bridge.bridgeReady ? 'Connectée' : 'En attente…');
-    setTimeout(() => {
-      if (!bridge.bridgeReady) metrics.bridge.setValue('Non détectée : départ manuel');
-    }, BRIDGE_TIMEOUT_MS);
   });
 
   bridge.installJsApi();
@@ -271,18 +264,15 @@ function loadUnity({ bus, session, bridge, group, metrics }) {
 }
 
 /** Mode simulation : la distance est pilotée au curseur, la zone de confiance est calculée en JS. */
-function startSimulation({ bus, session, metrics }) {
+function startSimulation({ bus, session }) {
   $('#stage').classList.add('stage--simulation');
   $('#simulation').hidden = false;
-  $('details.facilitator__details').open = true;
-  metrics.bridge.setValue('Simulation');
   const tracker = new TrustZoneTracker({ onExit: (count) => bus.emit(EVENTS.trustZoneExit, { count }) });
   const input = /** @type {HTMLInputElement} */ ($('#distance-input'));
   const robotStates = { [ZONE.inside]: 'Guiding', [ZONE.slowdown]: 'Guiding', [ZONE.outside]: 'Lost' };
 
   const update = () => {
     const distance = Number(input.value);
-    metrics.distance.setValue(meters(distance));
     $('#distance-output').textContent = meters(distance);
     if (session.state !== SESSION_STATES.running) return;
     const { zone } = tracker.update(distance);

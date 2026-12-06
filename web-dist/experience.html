@@ -17,7 +17,7 @@
   <script type="module" src="src/experience.js"></script>
 </head>
 <body class="experience-page">
-  <a class="skip-link" href="#facilitator">Aller au panneau facilitateur</a>
+  <a class="skip-link" href="#bar-actions">Aller au chronomètre</a>
 
   <header class="experience-bar">
     <a class="brand brand--compact" href="index.html" id="quit-link">
@@ -73,30 +73,27 @@
       <div id="completion" class="stage__overlay state-panel" hidden>
         <div class="state-panel__card" role="status">
           <p class="state-panel__icon state-panel__icon--success" aria-hidden="true">✓</p>
-          <h1 class="state-panel__title" id="completion-title">Expérience terminée</h1>
-          <p>Les résultats sont enregistrés sur ce poste.</p>
-          <a class="button button--primary" id="completion-link" href="results.html">Voir les résultats</a>
+          <h1 class="state-panel__title" id="completion-title" tabindex="-1">Expérience terminée</h1>
+          <p class="state-panel__hint" id="completion-subtitle"></p>
+          <dl class="metric-grid summary-grid" id="completion-kpis"></dl>
+          <p class="state-panel__hint">Les résultats sont enregistrés sur ce poste.</p>
+          <div class="button-row">
+            <a class="button button--secondary" href="index.html">Nouvelle session</a>
+            <a class="button button--primary" id="completion-link" href="results.html">Détail et export</a>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <aside id="facilitator" class="facilitator" aria-label="Panneau facilitateur" tabindex="-1" hidden>
-    <details class="facilitator__details">
-      <summary class="facilitator__summary">Panneau facilitateur</summary>
-      <div class="facilitator__body">
-        <dl class="metric-grid" id="metrics"></dl>
-        <div class="button-row" id="facilitator-actions"></div>
-        <section id="simulation" class="simulation" aria-labelledby="simulation-title" hidden>
-          <h2 id="simulation-title" class="simulation__title">Simulation (sans Unity)</h2>
-          <label class="field" for="distance-input">
-            <span class="field__label">Distance robot – participant</span>
-            <input class="range" id="distance-input" type="range" min="0" max="8" step="0.1" value="1.5">
-          </label>
-          <p class="simulation__readout"><output id="distance-output" for="distance-input">1,5 m</output> · <span id="zone-output">Dans la zone</span></p>
-        </section>
-      </div>
-    </details>
+  <!-- Mode démonstration (&simulate=1) uniquement : remplace la distance mesurée par Unity. -->
+  <aside id="simulation" class="simulation" aria-labelledby="simulation-title" hidden>
+    <h2 id="simulation-title" class="simulation__title">Simulation (sans Unity)</h2>
+    <label class="field" for="distance-input">
+      <span class="field__label">Distance robot – participant</span>
+      <input class="range" id="distance-input" type="range" min="0" max="8" step="0.1" value="1.5">
+    </label>
+    <p class="simulation__readout"><output id="distance-output" for="distance-input">1,5 m</output> · <span id="zone-output">Dans la zone</span></p>
   </aside>
 </body>
 </html>
