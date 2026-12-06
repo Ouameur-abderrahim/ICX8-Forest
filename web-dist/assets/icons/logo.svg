@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Forest Guide XR">
+  <rect width="32" height="32" rx="8" fill="#123524"/>
+  <path d="M16 5l-6 9h3.5L9 21h14l-4.5-7H22z" fill="#42cf83"/>
+  <rect x="14.75" y="21" width="2.5" height="4" rx="1" fill="#c9e8d6"/>
+  <circle cx="24.5" cy="24.5" r="2.5" fill="#f5f7f3"/>
+</svg>

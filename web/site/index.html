@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forest Guide XR — Sélection de la condition</title>
+  <meta name="description" content="Étude de l'interaction entre un humain et un robot-guide dans une forêt virtuelle. Sélection de la condition expérimentale.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#123524">
+  <link rel="icon" href="assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/reset.css">
+  <link rel="stylesheet" href="styles/global.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/responsive.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Forest Guide XR, accueil">
+        <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="32" height="32">
+        <span class="brand__name">Forest Guide XR</span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav-list" role="list">
+          <li><a class="nav-link" href="results.html">Résultats enregistrés</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Protocole expérimental</p>
+      <h1 id="page-title" class="hero__title">Forest Guide XR</h1>
+      <p class="hero__subtitle">Étude de l’interaction entre un humain et un robot-guide dans une forêt virtuelle</p>
+    </section>
+
+    <aside class="note" aria-labelledby="facilitator-title">
+      <h2 id="facilitator-title" class="note__title">Indication pour le facilitateur</h2>
+      <p>Choisissez la condition attribuée au participant, confirmez, puis installez-le devant le poste une fois l’expérience chargée. Le comportement du robot est identique dans les trois conditions&nbsp;: seule la lumière change.</p>
+    </aside>
+
+    <p id="webgl-warning" class="alert alert--danger" role="alert" hidden>
+      Ce navigateur ne prend pas en charge WebGL&nbsp;2&nbsp;: l’expérience ne pourra pas démarrer. Utilisez Chrome, Edge, Firefox ou Safari récent.
+    </p>
+
+    <section class="section" aria-labelledby="groups-title">
+      <h2 id="groups-title" class="section__title">Choisir la condition</h2>
+      <div id="group-list">
+        <noscript>
+          <p class="alert alert--danger">JavaScript est nécessaire pour lancer l’expérience.</p>
+        </noscript>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p><span id="app-version">Prototype</span> · Unity WebGL</p>
+      <p>Étude en interaction humain-robot</p>
+    </div>
+  </footer>
+</body>
+</html>

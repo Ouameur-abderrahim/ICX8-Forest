@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Résultats — Forest Guide XR</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#123524">
+  <link rel="icon" href="assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/reset.css">
+  <link rel="stylesheet" href="styles/global.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/responsive.css">
+  <script type="module" src="src/results.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="Forest Guide XR, accueil">
+        <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="32" height="32">
+        <span class="brand__name">Forest Guide XR</span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav-list" role="list">
+          <li><a class="nav-link" href="index.html">Sélection des groupes</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page" tabindex="-1">
+    <section id="result" class="result" aria-labelledby="result-title" hidden>
+      <p class="eyebrow">Résultat de session</p>
+      <h1 id="result-title" class="page__title">Expérience terminée</h1>
+      <div class="result-card">
+        <dl class="result-list" id="result-list"></dl>
+        <div class="button-row" id="result-actions"></div>
+      </div>
+    </section>
+
+    <section id="empty" class="state-panel state-panel--inline" aria-labelledby="empty-title" hidden>
+      <div class="state-panel__card">
+        <h1 id="empty-title" class="state-panel__title">Aucun résultat enregistré</h1>
+        <p id="empty-message">Les résultats apparaissent ici à la fin de chaque expérience.</p>
+        <a class="button button--primary" href="index.html">Retour aux groupes</a>
+      </div>
+    </section>
+
+    <section id="history" class="section" aria-labelledby="history-title" hidden>
+      <div class="section__header">
+        <h2 id="history-title" class="section__title">Historique de ce poste</h2>
+        <div class="button-row" id="history-actions"></div>
+      </div>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="history-title">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Session</th>
+              <th scope="col">Groupe</th>
+              <th scope="col">Date</th>
+              <th scope="col">Temps total</th>
+              <th scope="col">Sorties de zone</th>
+              <th scope="col">Sortie trouvée</th>
+              <th scope="col"><span class="visually-hidden">Détail</span></th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>Les données restent dans le navigateur de ce poste (localStorage). Exportez-les après chaque séance.</p>
+    </div>
+  </footer>
+</body>
+</html>

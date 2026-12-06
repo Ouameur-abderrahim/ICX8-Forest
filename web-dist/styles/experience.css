@@ -1,0 +1,197 @@
+/* Page d'expérience : interface sombre et discrète autour du rendu Unity. */
+.experience-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color-scheme: dark;
+  background: var(--color-immersive-bg);
+  color: var(--color-text-inverse);
+}
+
+.experience-bar {
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--experience-bar-height);
+  padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right)) var(--space-2) max(var(--space-4), env(safe-area-inset-left));
+  border-bottom: var(--border-width) solid var(--color-immersive-border);
+  background: var(--color-immersive-surface);
+}
+
+.brand--compact {
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-sm);
+}
+
+.brand--compact:hover {
+  color: var(--color-accent);
+}
+
+.experience-bar__status {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.experience-bar__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.experience-bar .button--ghost:hover:not(:disabled) {
+  background: var(--color-immersive-border);
+}
+
+.experience-bar .badge--neutral {
+  background: transparent;
+  border-color: var(--color-immersive-border);
+  color: var(--color-text-inverse);
+}
+
+.experience-main {
+  position: relative;
+  min-height: 0;
+}
+
+/* Zone de rendu */
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.stage__canvas {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.stage--simulation .stage__canvas {
+  background:
+    radial-gradient(circle at 50% 60%, rgba(66, 207, 131, 0.12), transparent 60%),
+    var(--color-immersive-bg);
+}
+
+.stage__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--color-overlay);
+}
+
+/* Panneau d'erreur hors stage (paramètre invalide) */
+.experience-main > .state-panel {
+  position: absolute;
+  inset: 0;
+}
+
+/* Loader */
+.loader {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: var(--color-immersive-bg);
+}
+
+.loader__card {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 420px);
+  text-align: center;
+}
+
+.loader__title {
+  font-size: var(--font-size-xl);
+}
+
+.loader__group {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+}
+
+.loader__percent {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+}
+
+.loader__hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-immersive-text-secondary);
+}
+
+/* Panneau facilitateur (replié par défaut pour ne pas distraire le participant) */
+.facilitator {
+  position: fixed;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  z-index: var(--z-overlay);
+  width: min(560px, calc(100% - 2 * var(--space-4)));
+  color: var(--color-text-primary);
+}
+
+.facilitator:focus {
+  outline: none;
+}
+
+.facilitator__details {
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.facilitator__details:not([open]) {
+  width: max-content;
+  margin-left: auto;
+  opacity: 0.8;
+  transition: opacity var(--transition-fast);
+}
+
+.facilitator__details:not([open]):hover,
+.facilitator__details:not([open]):focus-within {
+  opacity: 1;
+}
+
+.facilitator__summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-medium);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.facilitator__body {
+  display: grid;
+  gap: var(--space-4);
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.simulation {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--border);
+}
+
+.simulation__title {
+  font-size: var(--font-size-md);
+}
+
+.simulation__readout {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.simulation__readout output {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}

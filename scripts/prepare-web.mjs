@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isUnityAsset, siteFiles, siteSource } from './site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = resolve(root, process.env.ICX8_WEB_OUTPUT ?? 'Build/WebGL');
@@ -38,7 +39,7 @@ function save(path, bytes) {
 }
 for (const path of inputs) {
   let name = relative(source, path).split('\\').join('/');
-  if (name === 'index.html') name = 'play.html'; // The Unity player page; index.html is the start screen.
+  if (name === 'index.html') name = 'play.html'; // Unity's own player page; index.html is the group selection.
   const bytes = readFileSync(path);
   if (bytes.length <= chunkSize) {
     save(name, bytes);
@@ -61,8 +62,11 @@ for (const path of inputs) {
   };
   console.log(`${name}: ${(bytes.length / 1024 / 1024).toFixed(1)} MiB, ${parts.length} parts`);
 }
-for (const file of readdirSync(resolve(root, 'web/launcher')).sort())
-  save(file, readFileSync(resolve(root, 'web/launcher', file)));
+// Web interface (index.html, experience.html, results.html, src/, styles/, assets/).
+for (const name of siteFiles()) {
+  if (isUnityAsset(name)) throw new Error(`web/site/${name} would overwrite a Unity asset.`);
+  save(name, readFileSync(join(siteSource, name)));
+}
 save('_headers', Buffer.from('/_chunks/*\n  Cache-Control: public, max-age=31536000, immutable\n'));
 mkdirSync(resolve(root, 'web'), { recursive: true });
 writeFileSync(resolve(root, 'web/asset-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

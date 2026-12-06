@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Expérience — Forest Guide XR</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d1f16">
+  <link rel="icon" href="assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/reset.css">
+  <link rel="stylesheet" href="styles/global.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/experience.css">
+  <link rel="stylesheet" href="styles/responsive.css">
+  <script type="module" src="src/experience.js"></script>
+</head>
+<body class="experience-page">
+  <a class="skip-link" href="#facilitator">Aller au panneau facilitateur</a>
+
+  <header class="experience-bar">
+    <a class="brand brand--compact" href="index.html" id="quit-link">
+      <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="28" height="28">
+      <span class="brand__name">Forest Guide XR</span>
+    </a>
+    <div class="experience-bar__status">
+      <span id="group-badge-slot"></span>
+      <span id="status-badge-slot"></span>
+    </div>
+    <div class="experience-bar__actions" id="bar-actions"></div>
+  </header>
+
+  <main id="main" class="experience-main">
+    <!-- Paramètre absent ou invalide : Unity n'est jamais chargé. -->
+    <section id="invalid-state" class="state-panel" aria-labelledby="invalid-title" hidden>
+      <div class="state-panel__card">
+        <p class="state-panel__icon state-panel__icon--danger" aria-hidden="true">!</p>
+        <h1 id="invalid-title" class="state-panel__title">Condition expérimentale introuvable</h1>
+        <p id="invalid-message">L’adresse ne précise pas de groupe valide. L’expérience n’a pas été lancée.</p>
+        <p class="state-panel__hint">Valeurs acceptées&nbsp;: <code>G1</code>, <code>G2</code> ou <code>G3</code>.</p>
+        <a class="button button--primary" href="index.html">Retour à la sélection des groupes</a>
+      </div>
+    </section>
+
+    <section id="stage" class="stage" aria-label="Forêt virtuelle" hidden>
+      <canvas id="unity-canvas" class="stage__canvas" tabindex="-1" aria-label="Rendu 3D de l’expérience"></canvas>
+
+      <div id="loader" class="stage__overlay loader" hidden>
+        <div class="loader__card">
+          <h1 class="loader__title">Chargement de la forêt</h1>
+          <p class="loader__group" id="loader-group"></p>
+          <div class="progress" id="loader-progress" role="progressbar" aria-label="Progression du chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="progress__bar"></span>
+          </div>
+          <p class="loader__percent" id="loader-percent" aria-hidden="true">0&nbsp;%</p>
+          <p class="loader__hint" id="loader-hint"></p>
+        </div>
+      </div>
+
+      <div id="load-error" class="stage__overlay state-panel" role="alert" hidden>
+        <div class="state-panel__card">
+          <p class="state-panel__icon state-panel__icon--danger" aria-hidden="true">!</p>
+          <h1 class="state-panel__title">L’expérience n’a pas pu démarrer</h1>
+          <p id="load-error-message"></p>
+          <div class="button-row">
+            <button class="button button--secondary" type="button" id="retry-button">Réessayer</button>
+            <a class="button button--primary" href="index.html">Retour à la sélection des groupes</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="completion" class="stage__overlay state-panel" hidden>
+        <div class="state-panel__card" role="status">
+          <p class="state-panel__icon state-panel__icon--success" aria-hidden="true">✓</p>
+          <h1 class="state-panel__title" id="completion-title">Expérience terminée</h1>
+          <p>Les résultats sont enregistrés sur ce poste.</p>
+          <a class="button button--primary" id="completion-link" href="results.html">Voir les résultats</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="facilitator" class="facilitator" aria-label="Panneau facilitateur" tabindex="-1" hidden>
+    <details class="facilitator__details">
+      <summary class="facilitator__summary">Panneau facilitateur</summary>
+      <div class="facilitator__body">
+        <dl class="metric-grid" id="metrics"></dl>
+        <div class="button-row" id="facilitator-actions"></div>
+        <section id="simulation" class="simulation" aria-labelledby="simulation-title" hidden>
+          <h2 id="simulation-title" class="simulation__title">Simulation (sans Unity)</h2>
+          <label class="field" for="distance-input">
+            <span class="field__label">Distance robot – participant</span>
+            <input class="range" id="distance-input" type="range" min="0" max="8" step="0.1" value="1.5">
+          </label>
+          <p class="simulation__readout"><output id="distance-output" for="distance-input">1,5 m</output> · <span id="zone-output">Dans la zone</span></p>
+        </section>
+      </div>
+    </details>
+  </aside>
+</body>
+</html>

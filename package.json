@@ -11,7 +11,8 @@
     "web:prepare": "node scripts/prepare-web.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test web/*.test.mjs"
+    "test": "node --test web/*.test.mjs tests/*.test.js",
+    "site:sync": "node scripts/sync-site.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

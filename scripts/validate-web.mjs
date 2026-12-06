@@ -31,7 +31,12 @@ for (const [name, asset] of Object.entries(manifest)) {
 }
 if (!existsSync(join(output, 'play.html')) || !readFileSync(join(output, 'play.html'), 'utf8').includes('createUnityInstance'))
   throw new Error('play.html is not a Unity player.');
-if (!readFileSync(join(output, 'index.html'), 'utf8').includes('launcher.js') ||
-    !readFileSync(join(output, 'launcher.js'), 'utf8').includes('play.html'))
-  throw new Error('index.html is not the start screen that opens play.html.');
+const page = (name) => existsSync(join(output, name)) ? readFileSync(join(output, name), 'utf8') : '';
+if (!page('index.html').includes('src/app.js') || !page('src/core/Router.js').includes('experience.html'))
+  throw new Error('index.html is not the group selection page that opens experience.html.');
+if (!page('experience.html').includes('src/experience.js') || !page('results.html').includes('src/results.js'))
+  throw new Error('experience.html or results.html is missing. Run npm run site:sync.');
+const loader = page('src/config/environment.js').match(/BUILD_URL = '([^']+)'/)?.[1];
+if (!loader || !existsSync(join(output, loader, 'WebGL.loader.js')))
+  throw new Error('src/config/environment.js does not point to the Unity loader in web-dist.');
 console.log(`Web export verified: ${Object.keys(files).length} assets; all within Cloudflare's size limit.`);

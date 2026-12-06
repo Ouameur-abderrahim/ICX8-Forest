@@ -1,0 +1,111 @@
+/*
+ * Forest Guide XR — design tokens.
+ * Toute valeur visuelle passe par ces variables. Contrastes vérifiés WCAG 2.1 AA
+ * (texte ≥ 4.5:1 sur --color-background et --color-surface).
+ */
+:root {
+  /* Couleurs de base */
+  --color-background: #f5f7f3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef2ee;
+  --color-text-primary: #102019;
+  --color-text-secondary: #56655d;
+  --color-text-inverse: #f5f7f3;
+  --color-border: #dce4df;
+  --color-border-strong: #b7c4bc;
+
+  /* Marque : vert forêt profond, accent vert vif réservé aux surfaces et aux icônes */
+  --color-brand: #123524;
+  --color-brand-hover: #1d4d35;
+  --color-brand-soft: #e3f1e9;
+  --color-accent: #42cf83;
+  --color-accent-text: #17713f;
+
+  /* Conditions expérimentales */
+  --color-group-1: #7a8580;
+  --color-group-2: #eef2f0;
+  --color-group-3: #42cf83;
+
+  /* États (fond / texte lisible) */
+  --color-success: #42cf83;
+  --color-success-soft: #e2f6eb;
+  --color-success-text: #17713f;
+  --color-warning: #f3bb3f;
+  --color-warning-soft: #fdf3dc;
+  --color-warning-text: #7a4f00;
+  --color-danger: #e85c5c;
+  --color-danger-soft: #fde8e8;
+  --color-danger-text: #a8261f;
+  --color-info-soft: #e6eef8;
+  --color-info-text: #1f4e86;
+
+  --color-focus: #1a6dd6;
+  --color-overlay: rgba(9, 20, 14, 0.62);
+
+  /* Mode immersif (page d'expérience) */
+  --color-immersive-bg: #0d1f16;
+  --color-immersive-surface: #15291e;
+  --color-immersive-border: rgba(245, 247, 243, 0.14);
+  --color-immersive-text-secondary: #b6c6bc;
+
+  /* Typographie : polices système (aucun appel réseau, rendu natif) */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.9375rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --font-size-display: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+  --font-weight-regular: 400;
+  --font-weight-medium: 550;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.15;
+  --line-height-body: 1.6;
+  --letter-spacing-caps: 0.08em;
+
+  /* Espacements (échelle 4 px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Rayons et bordures */
+  --radius-small: 8px;
+  --radius-medium: 16px;
+  --radius-large: 24px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--color-border);
+
+  /* Ombres */
+  --shadow-card: 0 12px 32px rgba(16, 32, 25, 0.08);
+  --shadow-card-hover: 0 16px 40px rgba(16, 32, 25, 0.12);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.28);
+
+  /* Mouvements */
+  --transition-fast: 160ms ease;
+  --transition-medium: 240ms ease;
+
+  /* Mise en page */
+  --max-width: 1120px;
+  --max-width-text: 68ch;
+  --touch-target: 44px;
+  --header-height: 64px;
+  --experience-bar-height: 56px;
+
+  /* Empilement */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-header: 100;
+  --z-overlay: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+}

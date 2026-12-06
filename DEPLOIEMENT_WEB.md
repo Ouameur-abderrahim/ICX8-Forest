@@ -17,13 +17,24 @@ des fichiers statiques. `npm run build` vérifie l'intégrité de l'export déj�
 La même vérification est exécutée par Wrangler avant chaque déploiement.
 Il ne faut pas sélectionner `main` tant que cette branche ne contient pas la version web.
 
-## Page d'accueil
+## Interface web (sélection G1 / G2 / G3)
 
-`web/launcher/` contient l'écran d'accueil (HTML, CSS, JS) servi à la racine du site :
-titre, bouton **Commencer le jeu**, commandes et vérification de WebGL 2.
-Le lecteur Unity est publié sous `play.html` (servi à l'adresse `/play`).
-`npm run web:prepare` copie ces fichiers dans `web-dist/` ; après une modification
-de l'écran d'accueil, relancer cette commande puis commiter `web-dist/` et `web/`.
+`web/site/` contient l'interface (HTML, CSS, JavaScript en modules ES, sans framework) :
+
+- `index.html` : sélection de la condition expérimentale, avec confirmation ;
+- `experience.html?group=G1|G2|G3` : charge le build Unity, transmet le groupe et mesure la session
+  (`&simulate=1` remplace Unity par un curseur de distance, pour les démonstrations et la recette) ;
+- `results.html` : écran final, historique du poste, exports JSON et CSV.
+
+Le lecteur Unity d'origine reste publié sous `play.html`. Après une modification de l'interface seule :
+
+```sh
+npm run site:sync   # copie web/site dans web-dist sans toucher au build Unity, puis vérifie
+npm test
+```
+
+`npm run web:prepare` (après une nouvelle compilation Unity) copie aussi `web/site/`.
+L'ancien écran `web/launcher/` est conservé dans le dépôt mais n'est plus publié.
 
 ## Mettre à jour le jeu
 

@@ -1,0 +1,64 @@
+/* Adaptations tablette et mobile (mobile en dernier pour prévaloir). */
+@media (max-width: 960px) {
+  .group-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .group-grid > li:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    width: min(100% - 2 * var(--space-4), var(--max-width));
+  }
+
+  .page {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .group-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result-card,
+  .modal,
+  .state-panel__card {
+    padding: var(--space-6);
+  }
+
+  .result-list__row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .button-row > .button,
+  .modal__actions > .button {
+    flex: 1 1 100%;
+  }
+
+  .nav-link {
+    font-size: var(--font-size-sm);
+  }
+
+  /* Expérience : la barre se réduit à l'essentiel */
+  .experience-bar .brand__name,
+  .experience-bar__actions .button span {
+    display: none;
+  }
+
+  .experience-bar__status {
+    justify-content: flex-start;
+  }
+
+  .experience-bar__status .badge {
+    font-size: var(--font-size-xs);
+  }
+}
+
+@media (max-width: 400px) {
+  .site-header .brand__name {
+    display: none;
+  }
+}
