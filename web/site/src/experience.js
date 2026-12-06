@@ -151,12 +151,18 @@ function wireExperimentEvents({ bus, session, group, metrics, results, bridge })
   });
   bus.on(EVENTS.trustZoneExit, ({ count } = {}) => session.recordTrustZoneExit(count));
   // Même règle que ForestExperienceManager.CurrentSignal : hors zone de confiance → signal « outside ».
+  // Comme Unity, la règle « hors zone » ne s'applique qu'une fois la visite guidée commencée.
   let robotState = 'Hidden';
   let outside = false;
+  let guidanceStarted = false;
   const showSignal = () => metrics.signal.setValue(!group.robotLightEnabled ? 'Lumière désactivée'
-    : outside && robotState !== 'Hidden' ? group.signals[ROBOT_SIGNAL.outside].label
+    : outside && guidanceStarted && !['Hidden', 'Success'].includes(robotState) ? group.signals[ROBOT_SIGNAL.outside].label
     : signalForRobotState(group.id, robotState).label);
-  bus.on(EVENTS.robotStateChanged, ({ state }) => { robotState = state; showSignal(); });
+  bus.on(EVENTS.robotStateChanged, ({ state }) => {
+    robotState = state;
+    guidanceStarted ||= state === 'Guiding';
+    showSignal();
+  });
   bus.on(EVENTS.trustZoneChanged, ({ isOutside }) => { outside = isOutside; showSignal(); });
   bus.on(EVENTS.experimentCompleted, (payload = {}) => {
     const result = session.complete({ exitFound: payload.exitFound !== false });

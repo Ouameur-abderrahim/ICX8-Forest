@@ -15,6 +15,7 @@ export const EVENTS = deepFreeze({
   unityWarning: 'unity:warning',
   bridgeReady: 'unity:bridge-ready',
   playerDistance: 'robot:player-distance',
+  trustZoneChanged: 'robot:trust-zone-changed',
   experimentStarted: 'experiment:started',
   experimentCompleted: 'experiment:completed',
   trustZoneExit: 'experiment:trust-zone-exit',

@@ -26,7 +26,7 @@ import { ResultsManager } from './experiment/ResultsManager.js';
 import { TrustZoneTracker, ZONE } from './experiment/TrustZoneTracker.js';
 import { UnityBridge } from './experiment/UnityBridge.js';
 import { isMobileDevice, supportsWebGL2 } from './utils/browserSupport.js';
-import { EVENTS, SESSION_STATES, STORAGE_KEYS } from './utils/constants.js';
+import { EVENTS, ROBOT_SIGNAL, SESSION_STATES, STORAGE_KEYS } from './utils/constants.js';
 import { $ } from './utils/dom.js';
 import { parseGroupId } from './utils/validators.js';
 import { formatClock } from './utils/formatTime.js';
@@ -43,6 +43,8 @@ const STATUS_VIEW = {
   [SESSION_STATES.completed]: ['Terminée', 'success', 'check'],
   [SESSION_STATES.error]: ['Erreur', 'danger', 'alert']
 };
+
+const ZONE_SHORT = { [ZONE.inside]: 'dans la zone', [ZONE.slowdown]: 'ralentit', [ZONE.outside]: 'hors zone' };
 
 const ZONE_LABEL = {
   [ZONE.inside]: 'Dans la zone : le robot avance',
@@ -75,6 +77,7 @@ function mountMetrics(group) {
     time: createMetricCard({ label: 'Temps', value: '00:00', iconName: 'clock' }),
     exits: createMetricCard({ label: 'Sorties de zone', value: '0', iconName: 'exit', hint: `Rayon ${meters(EXPERIMENT.trustZone.radiusMeters)}, arrêt au-delà de ${meters(EXPERIMENT.trustZone.stopMeters)}` }),
     signal: createMetricCard({ label: 'Signal du robot', value: group.robotLightEnabled ? 'En attente' : 'Lumière désactivée', iconName: LIGHT_MODE_ICON[group.lightMode] }),
+    distance: createMetricCard({ label: 'Distance au robot', value: '—', iconName: 'exit' }),
     bridge: createMetricCard({ label: 'Liaison Unity', value: '—', iconName: 'info' })
   };
   $('#metrics').replaceChildren(...Object.values(metrics));
@@ -147,9 +150,20 @@ function wireExperimentEvents({ bus, session, group, metrics, results, bridge })
     if (session.start()) showToast(source === 'unity' ? 'Départ détecté : chronomètre lancé.' : 'Chronomètre lancé manuellement.', { tone: 'success' });
   });
   bus.on(EVENTS.trustZoneExit, ({ count } = {}) => session.recordTrustZoneExit(count));
+  // Même règle que ForestExperienceManager.CurrentSignal : hors zone de confiance → signal « outside ».
+  // Comme Unity, la règle « hors zone » ne s'applique qu'une fois la visite guidée commencée.
+  let robotState = 'Hidden';
+  let outside = false;
+  let guidanceStarted = false;
+  const showSignal = () => metrics.signal.setValue(!group.robotLightEnabled ? 'Lumière désactivée'
+    : outside && guidanceStarted && !['Hidden', 'Success'].includes(robotState) ? group.signals[ROBOT_SIGNAL.outside].label
+    : signalForRobotState(group.id, robotState).label);
   bus.on(EVENTS.robotStateChanged, ({ state }) => {
-    metrics.signal.setValue(group.robotLightEnabled ? signalForRobotState(group.id, state).label : 'Lumière désactivée');
+    robotState = state;
+    guidanceStarted ||= state === 'Guiding';
+    showSignal();
   });
+  bus.on(EVENTS.trustZoneChanged, ({ isOutside }) => { outside = isOutside; showSignal(); });
   bus.on(EVENTS.experimentCompleted, (payload = {}) => {
     const result = session.complete({ exitFound: payload.exitFound !== false });
     if (!result) return;
@@ -232,6 +246,13 @@ function loadUnity({ bus, session, bridge, group, metrics }) {
 
   bus.on(EVENTS.unityProgress, ({ progress }) => showProgress(progress));
   bus.on(EVENTS.bridgeReady, () => metrics.bridge.setValue('Connectée'));
+  // Affichage seulement : les sorties sont comptées par Unity (TrustZoneTracker.cs), même algorithme.
+  const zoneView = new TrustZoneTracker();
+  bus.on(EVENTS.playerDistance, ({ distance }) => {
+    const { zone } = zoneView.update(distance);
+    bus.emit(EVENTS.trustZoneChanged, { isOutside: zoneView.isOutside });
+    metrics.distance.setValue(`${meters(Math.round(distance * 10) / 10)} · ${ZONE_SHORT[zone]}`);
+  });
   bus.on(EVENTS.unityReady, () => {
     $('#loader').hidden = true;
     session.markReady();
@@ -261,6 +282,7 @@ function startSimulation({ bus, session, metrics }) {
 
   const update = () => {
     const distance = Number(input.value);
+    metrics.distance.setValue(meters(distance));
     $('#distance-output').textContent = meters(distance);
     if (session.state !== SESSION_STATES.running) return;
     const { zone } = tracker.update(distance);
