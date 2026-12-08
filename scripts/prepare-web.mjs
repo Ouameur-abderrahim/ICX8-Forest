@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isUnityAsset, siteFiles, siteSource } from './site.mjs';
+import { isUnityAsset, siteFiles, siteSource } from './lib/site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = resolve(root, process.env.ICX8_WEB_OUTPUT ?? 'Build/WebGL');

@@ -5,8 +5,8 @@
  * Trajectoire, vitesses, zone de confiance, sons, durée, carrefours et données
  * enregistrées sont définis une seule fois dans `experiment.js` et partagés.
  */
-import { deepFreeze } from '../utils/deepFreeze.js';
-import { ROBOT_SIGNAL, ROBOT_STATE_TO_SIGNAL } from '../utils/constants.js';
+import { deepFreeze } from '../shared/utils/deepFreeze.js';
+import { ROBOT_SIGNAL, ROBOT_STATE_TO_SIGNAL } from '../shared/utils/constants.js';
 
 export const LIGHT_COLORS = deepFreeze({
   white: '#FFFFFF',

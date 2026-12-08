@@ -5,7 +5,7 @@
  * Les valeurs du robot reflètent `Assets/ForestExperience/ForestExperienceSettings.asset`
  * (source de vérité côté Unity) ; elles servent ici à l'affichage, à la simulation et aux tests.
  */
-import { deepFreeze } from '../utils/deepFreeze.js';
+import { deepFreeze } from '../shared/utils/deepFreeze.js';
 
 export const EXPERIMENT = deepFreeze({
   name: 'Forest Guide XR',
