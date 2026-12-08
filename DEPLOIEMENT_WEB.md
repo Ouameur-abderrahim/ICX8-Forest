@@ -21,10 +21,16 @@ Il ne faut pas sélectionner `main` tant que cette branche ne contient pas la ve
 
 `web/site/` contient l'interface (HTML, CSS, JavaScript en modules ES, sans framework) :
 
-- `index.html` : sélection de la condition expérimentale, avec confirmation ;
+- `index.html` : accueil « version de test » et sélection de la condition ;
+- `questionnaire.html?group=G1|G2|G3` : nom du visiteur et questionnaire avant ;
 - `experience.html?group=G1|G2|G3` : charge le build Unity, transmet le groupe et mesure la session
   (`&simulate=1` remplace Unity par un curseur de distance, pour les démonstrations et la recette) ;
-- `results.html` : écran final, historique du poste, exports JSON et CSV.
+- `questionnaire.html?phase=after&session=<id>` : questionnaire après la visite ;
+- `results.html` : tableau de collecte, fiches individuelles, statistiques filtrées et exports JSON/CSV.
+
+La visite nécessite un questionnaire avant enregistré. Son lien contient `participant=<id>` pour relier les deux questionnaires et les mesures. Les accès directs à la visite repassent par le questionnaire si cet identifiant manque. Pour une recette sans Unity, ouvrir `index.html?simulate=1` : le parcours conserve le marquage simulation.
+
+Voir [le protocole de test](docs/QUESTIONNAIRE_TEST.md) pour les champs, calculs et limites du stockage.
 
 Le lecteur Unity d'origine reste publié sous `play.html`. Après une modification de l'interface seule :
 

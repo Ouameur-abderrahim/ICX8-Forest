@@ -9,7 +9,7 @@ import { deepFreeze } from '../utils/deepFreeze.js';
 
 export const EXPERIMENT = deepFreeze({
   name: 'Forest Guide XR',
-  version: '0.2.0',
+  version: '0.3.0',
   sessionCodePrefix: 'FGR',
 
   trustZone: {

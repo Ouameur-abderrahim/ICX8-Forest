@@ -41,7 +41,7 @@ export class ExperimentSession {
    * @param {() => number} [options.monotonicNow] Horloge du chronomètre (tests).
    * @param {() => Date} [options.wallClock] Horloge des dates ISO (tests).
    */
-  constructor({ groupId, sessionCode, bus, monotonicNow, wallClock = () => new Date() }) {
+  constructor({ groupId, sessionCode, bus, monotonicNow, wallClock = () => new Date(), participant = null }) {
     const group = getGroup(groupId);
     if (!group) throw new RangeError(`Groupe inconnu : ${groupId}`);
     this.#bus = bus;
@@ -53,7 +53,8 @@ export class ExperimentSession {
       onChange: (state, previous) => this.#bus?.emit(EVENTS.sessionStateChanged, { state, previous })
     });
     this.#data = {
-      sessionId: createSessionId(),
+      ...participant,
+      sessionId: participant?.sessionId ?? createSessionId(),
       sessionCode,
       group: group.id,
       lightMode: group.lightMode,

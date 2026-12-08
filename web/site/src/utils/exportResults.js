@@ -1,8 +1,12 @@
+import { BEFORE, AFTER, trustScore } from '../config/questionnaire.js';
 import { EXPERIMENT } from '../config/experiment.js';
 import { getGroup } from '../config/groups.js';
 import { formatDuration } from './formatTime.js';
 
-const FIELDS = EXPERIMENT.resultFields;
+export const FIELDS = [...EXPERIMENT.resultFields, 'visitorName', 'studyVersion', 'questionnaireVersion', 'simulation', 'beforeSubmittedAt', 'afterSubmittedAt', ...BEFORE.map(([id]) => id), 'robot', 'context', ...AFTER.map(([id]) => id), 'decision', 'comments', 'trustScore'];
+function flatten(session) {
+  return { ...session, ...session.before?.answers, ...session.after?.answers, beforeSubmittedAt: session.before?.submittedAt, afterSubmittedAt: session.after?.submittedAt, trustScore: trustScore(session) };
+}
 
 /**
  * Sérialise une ou plusieurs sessions en JSON lisible.
@@ -30,7 +34,7 @@ export function csvCell(value) {
  * @returns {string}
  */
 export function toCSV(sessions) {
-  const rows = sessions.map((session) => FIELDS.map((field) => csvCell(session[field])).join(','));
+  const rows = sessions.map(flatten).map((session) => FIELDS.map((field) => csvCell(session[field])).join(','));
   return [FIELDS.join(','), ...rows].join('\r\n') + '\r\n';
 }
 

@@ -1,7 +1,7 @@
 import { GROUP_IDS, getGroup } from '../config/groups.js';
 import { createGroupCard } from '../components/GroupCard.js';
 import { confirmDialog } from '../components/Modal.js';
-import { experienceUrl, navigate } from '../core/Router.js';
+import { navigate } from '../core/Router.js';
 import { el } from '../utils/dom.js';
 
 /**
@@ -29,16 +29,16 @@ export class GroupSelector {
   }
 
   /**
-   * Demande confirmation puis ouvre `experience.html?group=<id>`.
+   * Demande confirmation puis ouvre le questionnaire avant la visite.
    * @param {string} groupId
    */
   async launch(groupId) {
     const group = getGroup(groupId);
     const confirmed = await confirmDialog({
       title: `${group.label} — ${group.title}`,
-      message: `Vous allez lancer la condition ${group.id}. Confirmer ?`,
-      confirmLabel: `Lancer ${group.id}`
+      message: `Vous allez préparer le questionnaire avant la visite pour la condition ${group.id}. Confirmer ?`,
+      confirmLabel: `Questionnaire avant la visite`
     });
-    if (confirmed) this.#navigate(experienceUrl(group.id));
+    if (confirmed) this.#navigate(`questionnaire.html?group=${group.id}${new URLSearchParams(location.search).get('simulate') === '1' ? '&simulate=1' : ''}`);
   }
 }

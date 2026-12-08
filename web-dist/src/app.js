@@ -8,7 +8,7 @@ import { supportsWebGL2 } from './utils/browserSupport.js';
 import { $ } from './utils/dom.js';
 
 function init() {
-  $('#app-version').textContent = `Prototype v${EXPERIMENT.version}`;
+  $('#app-version').textContent = `Version de test · v${EXPERIMENT.version}`;
   new GroupSelector($('#group-list')).render();
   if (!supportsWebGL2()) $('#webgl-warning').hidden = false;
 }

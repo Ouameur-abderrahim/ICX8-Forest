@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { StorageService } from '../web/site/src/core/StorageService.js';
 import { ResultsManager } from '../web/site/src/experiment/ResultsManager.js';
-import { csvCell, toCSV, toJSON, toSummaryText } from '../web/site/src/utils/exportResults.js';
+import { csvCell, toCSV, toJSON, toSummaryText, FIELDS } from '../web/site/src/utils/exportResults.js';
 
 /** Stockage Web en mémoire, même interface que localStorage. */
 class MemoryStorage {
@@ -72,9 +72,9 @@ test('export JSON relisible', () => {
 
 test('export CSV : en-tête fixe, une ligne par session', () => {
   const lines = toCSV([sample(), sample({ group: 'G1', lightMode: 'none', completed: false })]).trim().split('\r\n');
-  assert.equal(lines[0], 'sessionId,sessionCode,group,lightMode,startedAt,endedAt,totalDurationSeconds,trustZoneExitCount,completed');
+  assert.equal(lines[0], FIELDS.join(','));
   assert.equal(lines.length, 3);
-  assert.ok(lines[1].endsWith(',277,3,true'));
+  assert.ok(lines[1].includes(',277,3,true,'));
   assert.ok(lines[2].includes(',G1,none,'));
 });
 

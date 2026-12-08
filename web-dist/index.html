@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/responsive.css">
   <script type="module" src="src/app.js"></script>
+  <link rel="stylesheet" href="styles/study.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -23,11 +24,11 @@
     <div class="container site-header__inner">
       <a class="brand" href="index.html" aria-label="Forest Guide XR, accueil">
         <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="32" height="32">
-        <span class="brand__name">Forest Guide XR</span>
+        <span class="brand__name">Forest Guide XR</span><span class="test-badge">VERSION DE TEST</span>
       </a>
       <nav aria-label="Navigation principale">
         <ul class="nav-list" role="list">
-          <li><a class="nav-link" href="results.html">Résultats enregistrés</a></li>
+          <li><a class="nav-link" href="results.html">Tableau de bord</a></li>
         </ul>
       </nav>
     </div>
@@ -35,22 +36,17 @@
 
   <main id="main" class="container page" tabindex="-1">
     <section class="hero" aria-labelledby="page-title">
-      <p class="eyebrow">Protocole expérimental</p>
-      <h1 id="page-title" class="hero__title">Forest Guide XR</h1>
-      <p class="hero__subtitle">Étude de l’interaction entre un humain et un robot-guide dans une forêt virtuelle</p>
+      <p class="eyebrow">Étude pilote · Interaction humain–robot</p>
+      <h1 id="page-title" class="hero__title">Une forêt. Un guide.<br>Votre confiance.</h1>
+      <p class="hero__subtitle">Explorez une forêt virtuelle aux côtés d’un robot-guide et partagez votre ressenti, avant et après la visite.</p>
     </section>
-
-    <aside class="note" aria-labelledby="facilitator-title">
-      <h2 id="facilitator-title" class="note__title">Indication pour le facilitateur</h2>
-      <p>Choisissez la condition attribuée au participant, confirmez, puis installez-le devant le poste une fois l’expérience chargée. Le comportement du robot est identique dans les trois conditions&nbsp;: seule la lumière change.</p>
-    </aside>
 
     <p id="webgl-warning" class="alert alert--danger" role="alert" hidden>
       Ce navigateur ne prend pas en charge WebGL&nbsp;2&nbsp;: l’expérience ne pourra pas démarrer. Utilisez Chrome, Edge, Firefox ou Safari récent.
     </p>
 
     <section class="section" aria-labelledby="groups-title">
-      <h2 id="groups-title" class="section__title">Choisir la condition</h2>
+      <h2 id="groups-title" class="section__title">Préparer une visite</h2>
       <div id="group-list">
         <noscript>
           <p class="alert alert--danger">JavaScript est nécessaire pour lancer l’expérience.</p>

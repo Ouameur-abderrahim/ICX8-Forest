@@ -34,6 +34,6 @@ export function createGroupCard({ group, onLaunch }) {
     el('p', { className: 'group-card__subtitle', text: group.title }),
     el('p', { className: 'group-card__description', text: group.cardDescription }),
     lightSwatches(group),
-    createButton({ label: `Lancer ${group.id}`, iconName: 'play', onClick: () => onLaunch(group.id) })
+    createButton({ label: `Préparer la visite ${group.id}`, iconName: 'play', onClick: () => onLaunch(group.id) })
   ]);
 }

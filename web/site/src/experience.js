@@ -11,6 +11,8 @@
  *
  * `&simulate=1` remplace Unity par un curseur de distance (démonstration et recette).
  */
+import { afterUrl } from './experiment/SurveyFlow.js';
+import { validateAnswers } from './config/questionnaire.js';
 import { EXPERIMENT } from './config/experiment.js';
 import { getGroup } from './config/groups.js';
 import { UNITY } from './config/environment.js';
@@ -115,13 +117,22 @@ function init() {
   $('#stage').hidden = false;
 
   const results = new ResultsManager(new StorageService(globalThis.localStorage));
+  const participant = results.get(getParam('participant'));
+  if (!participant?.before || participant.group !== groupId || !validateAnswers('before', participant.before.answers)) {
+    navigate(`questionnaire.html?group=${groupId}${getParam('simulate') === '1' ? '&simulate=1' : ''}`, { replace: true });
+    return;
+  }
+  if (participant.endedAt) {
+    navigate(participant.after ? resultsUrl(participant.sessionId) : afterUrl(participant.sessionId), { replace: true });
+    return;
+  }
+  if (!results.persistent) { showLoadError('Le stockage local doit être autorisé pour conserver vos réponses.'); return; }
   const bus = new EventBus();
-  const session = new ExperimentSession({ groupId: group.id, sessionCode: results.nextSessionCode(), bus });
+  const session = new ExperimentSession({ groupId: group.id, sessionCode: participant.sessionCode, participant, bus });
   const statusBadge = mountStatusBar(group);
   mountDistanceBadge(bus);
-  if (!results.persistent) showToast('Stockage local indisponible : exportez les résultats avant de fermer la page.', { tone: 'error', duration: 8000 });
 
-  const simulate = getParam('simulate') === '1';
+  const simulate = participant.simulation === true;
   const bridge = simulate ? null : new UnityBridge({ canvas: $('#unity-canvas'), bus, groupId: group.id, results });
 
   wireSessionView({ bus, statusBadge });
@@ -144,15 +155,25 @@ function wireSessionView({ bus, statusBadge }) {
 /** Événements de l'expérience, qu'ils viennent de Unity, du bouton chronomètre ou de la simulation. */
 function wireExperimentEvents({ bus, session, group, results, bridge }) {
   bus.on(EVENTS.experimentStarted, ({ source } = {}) => {
-    if (session.start()) showToast(source === 'unity' ? 'Entrée dans la forêt : chronomètre lancé.' : 'Chronomètre lancé automatiquement.', { tone: 'success' });
+    if (session.start()) {
+      if (!results.save(session.toResult())) showToast('Le début de la visite n’a pas pu être enregistré. Une nouvelle tentative aura lieu à la fin.', { tone: 'error' });
+      showToast(source === 'unity' ? 'Entrée dans la forêt : chronomètre lancé.' : 'Chronomètre lancé automatiquement.', { tone: 'success' });
+    }
   });
   bus.on(EVENTS.trustZoneExit, ({ count } = {}) => session.recordTrustZoneExit(count));
   bus.on(EVENTS.experimentCompleted, (payload = {}) => {
     const result = session.complete({ exitFound: payload.exitFound !== false });
     if (!result) return;
     bridge?.endExperiment();
-    if (bridge) bridge.saveResults(result);
-    else results.save(result);
+    const saved = results.save(result);
+    if (!saved) {
+      showLoadError('Enregistrement impossible. Libérez de l’espace, puis réessayez sans fermer cette page.');
+      const retry = $('#retry-button');
+      const saveButton = retry.cloneNode(true); retry.replaceWith(saveButton);
+      saveButton.textContent = 'Réessayer l’enregistrement';
+      saveButton.onclick = () => { if (results.save(result)) { $('#load-error').hidden = true; showCompletion(result, group, payload.manual === true); } };
+      return;
+    }
     showCompletion(result, group, payload.manual === true);
   });
   bus.on(EVENTS.unityWarning, ({ message, type }) => {
@@ -163,7 +184,7 @@ function wireExperimentEvents({ bus, session, group, results, bridge }) {
 
 /** Résumé des indicateurs de la visite (KPI), affiché à la fin sur le rendu figé. */
 function showCompletion(result, group, manual) {
-  $('#completion-link').href = resultsUrl(result.sessionId);
+  $('#completion-link').href = afterUrl(result.sessionId);
   $('#completion-title').textContent = result.completed ? 'Visite terminée' : 'Visite interrompue';
   $('#completion-subtitle').textContent = `${group.label} — ${group.title} · session ${result.sessionCode}`;
   const exits = result.trustZoneExitCount;
@@ -244,7 +265,7 @@ function guardNavigation(session) {
   $('#quit-link').addEventListener('click', async (event) => {
     if (session.state !== SESSION_STATES.running) return;
     event.preventDefault();
-    const confirmed = await confirmDialog({ title: 'Quitter l’expérience ?', message: 'La session en cours ne sera pas enregistrée.', confirmLabel: 'Quitter' });
+    const confirmed = await confirmDialog({ title: 'Quitter l’expérience ?', message: 'Le questionnaire avant reste enregistré. La visite en cours sera à recommencer.', confirmLabel: 'Quitter' });
     if (confirmed) {
       session.fail('Session quittée par le facilitateur.');
       navigate('index.html');
