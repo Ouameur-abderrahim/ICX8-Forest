@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { isUnityAsset, root, siteFiles, siteSource } from './site.mjs';
+import { isUnityAsset, root, siteFiles, siteSource } from './lib/site.mjs';
 
 const output = resolve(root, 'web-dist');
 const infoPath = resolve(root, 'web/build-info.json');

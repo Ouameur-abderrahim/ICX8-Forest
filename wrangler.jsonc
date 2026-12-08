@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "icx8-forest",
-  "main": "web/worker.mjs",
+  "main": "web/server/worker.mjs",
   "compatibility_date": "2026-12-01",
   "build": {
     "command": "npm run build"

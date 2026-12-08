@@ -11,8 +11,10 @@
     "web:prepare": "node scripts/prepare-web.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test web/*.test.mjs tests/*.test.js",
-    "site:sync": "node scripts/sync-site.mjs"
+    "test": "node --test tests/unit/*.test.js tests/integration/*.test.mjs",
+    "site:sync": "node scripts/sync-site.mjs",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check": "npm run check:architecture && npm test && npm run build"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

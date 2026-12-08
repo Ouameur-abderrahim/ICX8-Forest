@@ -2,7 +2,7 @@
  * Emplacement du build Unity WebGL et noms des objets C# appelés par le pont JavaScript.
  * Les chemins sont ceux de `web-dist/` : le Worker Cloudflare y réassemble le fichier `.data` découpé.
  */
-import { deepFreeze } from '../utils/deepFreeze.js';
+import { deepFreeze } from '../shared/utils/deepFreeze.js';
 
 const BUILD_URL = 'Build';
 

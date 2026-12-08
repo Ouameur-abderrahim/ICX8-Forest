@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,10 +33,14 @@ for (const [name, asset] of Object.entries(manifest)) {
 if (!existsSync(join(output, 'play.html')) || !readFileSync(join(output, 'play.html'), 'utf8').includes('createUnityInstance'))
   throw new Error('play.html is not a Unity player.');
 const page = (name) => existsSync(join(output, name)) ? readFileSync(join(output, name), 'utf8') : '';
-if (!page('index.html').includes('src/app.js') || !page('src/core/Router.js').includes('experience.html'))
+if (!page('index.html').includes('src/pages/home.js') || !page('src/shared/core/Router.js').includes('experience.html'))
   throw new Error('index.html is not the group selection page that opens experience.html.');
-if (!page('experience.html').includes('src/experience.js') || !page('results.html').includes('src/results.js'))
-  throw new Error('experience.html or results.html is missing. Run npm run site:sync.');
+if (!page('experience.html').includes('src/pages/experience.js') || !page('results.html').includes('src/pages/dashboard.js') || !page('questionnaire.html').includes('src/pages/questionnaire.js'))
+  throw new Error('experience.html, questionnaire.html or results.html is missing. Run npm run site:sync.');
+// Validate the browser entrypoints as well as modules exercised by unit tests.
+for (const name of Object.keys(files).filter((name) => name.startsWith('src/') && name.endsWith('.js'))) {
+  execFileSync(process.execPath, ['--check', join(output, name)], { stdio: 'pipe' });
+}
 const loader = page('src/config/environment.js').match(/BUILD_URL = '([^']+)'/)?.[1];
 if (!loader || !existsSync(join(output, loader, 'WebGL.loader.js')))
   throw new Error('src/config/environment.js does not point to the Unity loader in web-dist.');

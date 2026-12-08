@@ -13,7 +13,8 @@
   <link rel="stylesheet" href="styles/layout.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/responsive.css">
-  <script type="module" src="src/results.js"></script>
+  <script type="module" src="src/pages/dashboard.js"></script>
+  <link rel="stylesheet" href="styles/study.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -22,56 +23,39 @@
     <div class="container site-header__inner">
       <a class="brand" href="index.html" aria-label="Forest Guide XR, accueil">
         <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="32" height="32">
-        <span class="brand__name">Forest Guide XR</span>
+        <span class="brand__name">Forest Guide XR</span><span class="test-badge">VERSION DE TEST</span>
       </a>
       <nav aria-label="Navigation principale">
         <ul class="nav-list" role="list">
-          <li><a class="nav-link" href="index.html">Sélection des groupes</a></li>
+          <li><a class="nav-link" href="index.html">Nouvelle visite</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="container page" tabindex="-1">
-    <section id="result" class="result" aria-labelledby="result-title" hidden>
-      <p class="eyebrow">Résultat de session</p>
-      <h1 id="result-title" class="page__title">Expérience terminée</h1>
-      <div class="result-card">
-        <dl class="result-list" id="result-list"></dl>
-        <div class="button-row" id="result-actions"></div>
+  <main id="main" class="container page dashboard" tabindex="-1">
+    <section class="dashboard-heading"><div><p class="eyebrow">Collecte & analyse · Version de test</p><h1 class="hero__title">Les données de vos visites.</h1><p class="hero__subtitle">Une ligne par visiteur et par visite. Des résultats qui se calculent au fil des réponses.</p></div><a class="button button--primary" href="index.html">+ Nouvelle visite</a></section>
+    <p id="saved-message" class="note" role="status" hidden>Merci, vos réponses ont été enregistrées. Votre participation est terminée.</p>
+    <div id="stats" class="dashboard-stats" aria-live="polite"></div>
+    <section class="data-panel" aria-labelledby="history-title">
+      <div class="section__header"><div><p class="eyebrow">Registre des participants</p><h2 id="history-title">Toutes les visites</h2></div><div class="button-row" id="history-actions"></div></div>
+      <div class="filters">
+        <label>Rechercher<input id="search" type="search" placeholder="Nom ou code de session…"></label>
+        <label>Condition<select id="group-filter"><option value="">Tous les groupes</option><option>G1</option><option>G2</option><option>G3</option></select></label>
+        <label>Avancement<select id="status-filter"><option value="">Toutes les étapes</option><option value="before">Visite à faire</option><option value="after">Après à remplir</option><option value="done">Complet</option><option value="legacy">Ancien résultat</option></select></label>
+        <label>Trier par<select id="sort"><option value="recent">Plus récent</option><option value="name">Nom du visiteur</option><option value="score">Confiance après</option></select></label>
+        <label class="simulation-toggle"><input id="include-simulation" type="checkbox"> Inclure les simulations</label>
       </div>
+      <p id="row-count" class="source-note" aria-live="polite"></p>
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="Données des visiteurs">
+        <table class="table"><thead><tr><th scope="col">Visiteur / Session</th><th scope="col">Groupe</th><th scope="col">Avancement</th><th scope="col">Avant A5 /5</th><th scope="col">Après B1–B7 /5</th><th scope="col">Durée</th><th scope="col">Sorties de zone</th><th scope="col">Sortie trouvée</th><th scope="col">Action</th></tr></thead><tbody id="history-body"></tbody><tfoot id="table-summary"></tfoot></table>
+      </div>
+      <div class="calculator"><label>Calculer dans la liste<select id="metric"><option value="trust">Confiance après (B1–B7)</option><option value="duration">Durée (secondes)</option><option value="exits">Sorties de zone</option></select></label><label>Opération<select id="operation"><option value="mean">Moyenne</option><option value="median">Médiane</option><option value="sum">Somme</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label><output id="calculation" aria-live="polite"></output></div>
+      <p class="source-note">Calculs sur les lignes filtrées, valeurs manquantes exclues. Durée et sorties de zone : visites terminées ou interrompues uniquement. Le score après est la moyenne des 7 réponses B1–B7, sur 5. A5 mesure la confiance générale avant ; ce n’est pas le même indicateur.</p>
     </section>
-
-    <section id="empty" class="state-panel state-panel--inline" aria-labelledby="empty-title" hidden>
-      <div class="state-panel__card">
-        <h1 id="empty-title" class="state-panel__title">Aucun résultat enregistré</h1>
-        <p id="empty-message">Les résultats apparaissent ici à la fin de chaque expérience.</p>
-        <a class="button button--primary" href="index.html">Retour aux groupes</a>
-      </div>
-    </section>
-
-    <section id="history" class="section" aria-labelledby="history-title" hidden>
-      <div class="section__header">
-        <h2 id="history-title" class="section__title">Historique de ce poste</h2>
-        <div class="button-row" id="history-actions"></div>
-      </div>
-      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="history-title">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Session</th>
-              <th scope="col">Groupe</th>
-              <th scope="col">Date</th>
-              <th scope="col">Temps total</th>
-              <th scope="col">Sorties de zone</th>
-              <th scope="col">Sortie trouvée</th>
-              <th scope="col"><span class="visually-hidden">Détail</span></th>
-            </tr>
-          </thead>
-          <tbody id="history-body"></tbody>
-        </table>
-      </div>
-    </section>
+    <section class="section" aria-labelledby="groups-title"><div class="section__header"><h2 id="groups-title">Comparer les conditions</h2><span class="source-note">Selon les filtres actifs</span></div><div id="group-stats" class="group-comparison"></div></section>
+    <section class="section data-panel" aria-labelledby="questions-title"><h2 id="questions-title">Moyennes par question</h2><div id="question-stats" class="question-stats"></div></section>
+    <section id="result" class="section data-panel" aria-labelledby="result-title" hidden><p class="eyebrow">Fiche du visiteur</p><h2 id="result-title"></h2><dl class="result-list" id="result-list"></dl><div id="answer-detail"></div><div class="button-row" id="result-actions"></div></section>
   </main>
 
   <footer class="site-footer">

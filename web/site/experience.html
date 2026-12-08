@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/experience.css">
   <link rel="stylesheet" href="styles/responsive.css">
-  <script type="module" src="src/experience.js"></script>
+  <script type="module" src="src/pages/experience.js"></script>
+  <link rel="stylesheet" href="styles/study.css">
 </head>
 <body class="experience-page">
   <a class="skip-link" href="#bar-actions">Aller au chronomètre</a>
@@ -22,7 +23,7 @@
   <header class="experience-bar">
     <a class="brand brand--compact" href="index.html" id="quit-link">
       <img class="brand__logo" src="assets/icons/logo.svg" alt="" width="28" height="28">
-      <span class="brand__name">Forest Guide XR</span>
+      <span class="brand__name">Forest Guide XR</span><span class="test-badge">VERSION DE TEST</span>
     </a>
     <div class="experience-bar__status">
       <span id="group-badge-slot"></span>
@@ -77,10 +78,9 @@
           <h1 class="state-panel__title" id="completion-title" tabindex="-1">Expérience terminée</h1>
           <p class="state-panel__hint" id="completion-subtitle"></p>
           <dl class="metric-grid summary-grid" id="completion-kpis"></dl>
-          <p class="state-panel__hint">Les résultats sont enregistrés sur ce poste.</p>
+          <p class="state-panel__hint">Dernière étape : complétez le questionnaire après la visite pour terminer votre participation.</p>
           <div class="button-row">
-            <a class="button button--secondary" href="index.html">Nouvelle session</a>
-            <a class="button button--primary" id="completion-link" href="results.html">Détail et export</a>
+            <a class="button button--primary" id="completion-link" href="results.html">Répondre au questionnaire après →</a>
           </div>
         </div>
       </div>
@@ -92,7 +92,7 @@
     <h2 id="simulation-title" class="simulation__title">Simulation (sans Unity)</h2>
     <label class="field" for="distance-input">
       <span class="field__label">Distance robot – participant</span>
-      <input class="range" id="distance-input" type="range" min="0" max="8" step="0.1" value="1.5">
+      <input class="range" id="distance-input" type="range" min="0" max="15" step="0.1" value="1.5">
     </label>
     <p class="simulation__readout"><output id="distance-output" for="distance-input">1,5 m</output> · <span id="zone-output">Dans la zone</span></p>
   </aside>
